@@ -75,7 +75,7 @@ p{margin:0 0 .6em}p:last-child{margin-bottom:0}
 .cbw i{position:absolute;inset:-32% -62%;background:radial-gradient(closest-side,rgba(255,236,190,.7),rgba(230,210,170,.28) 50%,transparent);animation:cbg 4.6s ease-in-out infinite alternate}
 .cbw i+i{inset:34% -80% -26%;background:radial-gradient(29% 48% at 30% 50%,rgba(196,212,240,.38),rgba(196,212,240,.14) 55%,transparent),radial-gradient(27% 44% at 70% 54%,rgba(196,212,240,.34),rgba(196,212,240,.12) 55%,transparent);animation:cbm 7s ease-in-out infinite alternate}
 @keyframes cbg{from{opacity:.55;transform:scale(.94)}to{opacity:1;transform:scale(1.06)}}@keyframes cbm{from{transform:translateX(-7%)}to{transform:translateX(7%) scale(1.08)}}
-.flipov{position:fixed;inset:0;z-index:45;overflow:hidden;display:flex;align-items:center;justify-content:center;perspective:1100px;background:radial-gradient(circle at 50% 50%,#111b32,#070b16 72%);transition:opacity .45s;animation:fbg .3s both}.flipov.out{opacity:0;pointer-events:none}@keyframes fbg{from{opacity:0}}
+.flipov{position:fixed;inset:0;z-index:45;overflow:hidden;display:flex;align-items:center;justify-content:center;perspective:1100px;background:radial-gradient(circle at 50% 50%,#111b32,#070b16 72%);transition:opacity .45s}.flipov.out{opacity:0;pointer-events:none}
 .flipov canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .fwrap{position:relative;container-type:inline-size;width:min(78vw,50vh,400px);aspect-ratio:2/3;transform-style:preserve-3d;animation:fwrap 1.1s cubic-bezier(.16,.8,.3,1) both}@keyframes fwrap{from{transform:translateY(34vh) rotateX(38deg) scale(.72);opacity:0}45%{opacity:1}}
 /* sospesa: respira, trema appena quando la luce cresce, poi ondeggia piano */
@@ -98,7 +98,7 @@ p{margin:0 0 .6em}p:last-child{margin-bottom:0}
 .ff{transform:rotateY(180deg)}.fp{position:absolute;left:12.5%;right:12.5%;top:8.8%;bottom:14.5%;background:50% 8%/cover}.ffr{position:absolute;inset:0;background:center/100% 100%}
 .ff>b{position:absolute;left:27.5%;right:27.5%;top:78%;height:6%;display:flex;align-items:center;justify-content:center;font-family:var(--fd);font-weight:400;font-size:7.2cqw;line-height:1;color:#fff6dc;white-space:nowrap}
 /* titolo */
-.m-title .bd{padding-top:0}
+.m-title .bd{padding-top:0;justify-content:flex-end}
 .logo{font-family:var(--fd);font-weight:400;font-size:clamp(46px,16.5vw,92px);line-height:.92;margin:0;color:#fff6dc;letter-spacing:-.01em;text-shadow:0 2px 20px rgba(5,8,18,.7)}
 .logo span{display:block;width:max-content;white-space:nowrap}
 .sig{font-family:'Sig Pixel',monospace;font-size:10px;text-align:right;opacity:.75;margin-top:4px}
@@ -196,9 +196,6 @@ html.pk-flip #app{transform:rotate(180deg);transition:transform .25s}
 /* gli spaventi: il riquadro ha le proporzioni dei quadri, così gli occhi cadono sempre al posto giusto */
 .jsc{position:fixed;inset:0;z-index:9800;background:#000;overflow:hidden;animation:jin .22s linear both;transition:opacity .6s}.jsc.colpo{animation:none}.jsc.out{opacity:0}@keyframes jin{from{background:rgba(0,0,0,0)}}
 .jf{position:absolute;left:50%;top:50%;width:max(100vw,56.25vh);aspect-ratio:756/1344;margin:0;translate:-50% -50%;background:center/100% 100%;opacity:0}
-.jeyes{-webkit-mask:radial-gradient(ellipse 8% 3.2% at 33.3% 44%,#000 45%,transparent),radial-gradient(ellipse 8% 3.2% at 66.6% 44%,#000 45%,transparent);mask:radial-gradient(ellipse 8% 3.2% at 33.3% 44%,#000 45%,transparent),radial-gradient(ellipse 8% 3.2% at 66.6% 44%,#000 45%,transparent);transform-origin:50% 44%;filter:brightness(1.25);animation:jeyes 1.75s .55s forwards}
-@keyframes jeyes{0%{opacity:1;transform:scale(.55,0)}16%{opacity:1;transform:scale(.56,.56)}52%{transform:scale(.6,.6)}56%{transform:scale(.6,0)}61%{transform:scale(.62,.62)}100%{opacity:1;transform:scale(.7,.7)}}
-.jdoor{transform-origin:55% 47.6%;animation:jdoor 2.5s cubic-bezier(.6,0,.9,.6) both}@keyframes jdoor{0%{opacity:0;transform:scale(1)}18%{opacity:.75}70%{opacity:.7;filter:brightness(.75)}96%{opacity:.5;transform:scale(3.4);filter:brightness(.45)}100%{opacity:0;transform:scale(5)}}
 .ja{transform-origin:50% 52%;animation:ja .66s var(--t) cubic-bezier(.05,.9,.2,1) forwards}@keyframes ja{0%{opacity:1;transform:scale(.35) rotate(-7deg)}20%{opacity:1;transform:scale(1.42) rotate(3deg)}36%{transform:scale(1.28) translate(-3%,2%) rotate(-2deg)}52%{transform:scale(1.46) translate(3%,-1%) rotate(2deg)}70%{transform:scale(1.36) translate(-2%,-2%)}99%{opacity:1;transform:scale(1.55)}100%{opacity:0}}
 .jb{transform-origin:50% 57%;animation:jb 1.05s calc(var(--t) + .62s) cubic-bezier(.3,0,.8,.4) forwards}@keyframes jb{0%{opacity:1;transform:scale(1.18) translateY(6%)}14%{transform:scale(1.35) rotate(-2deg)}30%{transform:scale(1.42) translate(2%,0) rotate(2deg)}48%{transform:scale(1.6) translate(-2%,0)}96%{opacity:1;transform:scale(6.5);filter:brightness(.25)}100%{opacity:0;transform:scale(7)}}
 .jclaw{mix-blend-mode:screen;animation:jclaw 1.1s calc(var(--t) + .16s) forwards}@keyframes jclaw{0%{opacity:0;clip-path:inset(0 0 100% 0)}4%{opacity:1}24%{clip-path:inset(0)}60%{opacity:.8}100%{opacity:0;clip-path:inset(0)}}
@@ -268,6 +265,10 @@ body.gdrk #app{filter:brightness(.05) contrast(2)}
 @media (prefers-reduced-motion:reduce){.cover *{animation:none!important}}
 /* schermi tozzi (tablet): titolo più piccolo, per non coprire il muso */
 @media (min-aspect-ratio:3/5) and (max-aspect-ratio:3/4){.cover .logo{font-size:min(11cqw,9cqh)}.cvt{top:5cqh}.cover .logo>span{display:inline-block}}
+/* nel menu il titolo sta vicino ai pulsanti e lascia vedere l'immagine */
+.m-title .logo{margin-top:auto;padding-bottom:.12em;opacity:.62}
+/* il davanti della carta non esiste finché la carta non è di taglio: nessuna anticipazione */
+.ff{animation:ffon .01s 2.07s both}.fb{animation:fboff .01s 2.08s both}@keyframes ffon{from{visibility:hidden}to{visibility:visible}}@keyframes fboff{from{visibility:visible}to{visibility:hidden}}
 </style>
 </head>
 <body>
@@ -276,7 +277,7 @@ body.gdrk #app{filter:brightness(.05) contrast(2)}
 <script>if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)&&!/claude|localhost/.test(location.hostname))addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});</script>
 <script>
 'use strict';
-const BUILD='3b287c8007';
+const BUILD='78f6a5afc1';
 /* ===== ONCE UPON A FANG — regole e motore della partita (nessun accesso al DOM: si prova anche da node) ===== */
 
 const MINP=4, MAXP=20, TELEMAX=40, TCMAX=120;
@@ -860,47 +861,20 @@ const ART=(function(){
 })();
 
 /* ===== spaventi, dispetti dei morti, animazione della morte ===== */
-/* il microfono serve solo a sentire se soffi: il suono non viene registrato né mandato da nessuna parte.
-   Il permesso si chiede prima della partita, così il dispetto resta una sorpresa */
-const MIC=(function(){
- const K='valdombra_mic'; let ac=null, st=null, an=null, src=null, on=false, amb=.01, hold=0; try{ on=localStorage.getItem(K)==='1'; }catch(e){}
- const can=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)&&!/claude/.test(location.hostname);
- const get=()=>navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
- const ctx=()=>{ if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)(); if(ac.state!=='running')ac.resume().catch(()=>{}); return ac; };
- const set=v=>{ on=v; try{ localStorage.setItem(K,v?'1':'0'); }catch(e){} };
- function ask(){ if(!can())return Promise.resolve(false); ctx(); return get().then(s=>{ s.getTracks().forEach(t=>t.stop()); set(true); return true; }).catch(()=>{ set(false); return false; }); }
- function open(){ if(!on||!can())return Promise.resolve(false); return get().then(s=>{ close(); st=s; const a=ctx(); src=a.createMediaStreamSource(s); an=a.createAnalyser(); an.fftSize=2048; an.smoothingTimeConstant=.3; src.connect(an); amb=.012; hold=0; return true; }).catch(()=>false); }
- function close(){ if(st)st.getTracks().forEach(t=>t.stop()); if(src)src.disconnect(); st=src=an=null; }
- /* un soffio è rumore forte, continuo e quasi tutto grave; la voce ha note precise. Rende la forza da 0 a 1 */
- function blow(){
-  if(!an)return 0; const n=an.fftSize, b=new Float32Array(n); an.getFloatTimeDomainData(b); let e=0; for(let i=0;i<n;i++)e+=b[i]*b[i]; const rms=Math.sqrt(e/n);
-  const F=new Float32Array(an.frequencyBinCount); an.getFloatFrequencyData(F); const hz=ac.sampleRate/n, lo=Math.max(1,Math.round(40/hz)), md=Math.round(400/hz), hi=Math.round(3000/hz); let L=0, T=0, g=0, m=0, c=0;
-  for(let i=lo;i<hi;i++){ const p=Math.pow(10,F[i]/10)+1e-12; T+=p; if(i<md){ L+=p; g+=Math.log(p); m+=p; c++; } }
-  const flat=Math.exp(g/c)/(m/c), hit=rms>Math.max(.045,amb*3)&&L/T>.45&&flat>.16;
-  if(!hit)amb=amb*.97+Math.min(rms,.05)*.03; hold=hit?Math.min(10,hold+1):Math.max(0,hold-1);
-  return hold>=5?Math.min(1,.35+rms*3):0;
- }
- return {can,ask,open,close,blow,on:()=>on&&can(),off:()=>set(false)};
-})();
 const GL=(function(){
  const pick=a=>a[Math.floor(Math.random()*a.length)];
  const mk=(c,h,p)=>{ const e=document.createElement('div'); e.className=c; if(h)e.innerHTML=h; (p||document.body).appendChild(e); return e; };
  const bgi=u=>'style="background-image:url(&quot;'+u+'&quot;)"', buzz=v=>{ try{ navigator.vibrate&&navigator.vibrate(v); }catch(e){} };
  const calm=()=>{ try{ return matchMedia('(prefers-reduced-motion:reduce)').matches; }catch(e){ return false; } };
- /* ---------- gli spaventi ----------
-    Tre modi: due occhi che si aprono nel buio, qualcuno che bussa, oppure senza preavviso.
-    Niente lampi veloci: fa paura il movimento, non la luce che sfarfalla. */
+ /* ---------- gli spaventi: sempre di colpo, senza nessun preavviso ---------- */
  let lastScare=0;
- function scare(force,kind){
+ function scare(force){
   if(document.querySelector('.jsc,.kla,.flipov')||(typeof MGP!=='undefined'&&MGP.live))return false;
   const now=Date.now(); if(!force&&now-lastScare<150000)return false; lastScare=now;
-  kind=kind||pick(['buio','buio','porta','porta','colpo']);
-  const [A,B]=ART.scare(), lead={buio:2.3,porta:2.5,colpo:.12}[kind], end=lead+1.75;
-  const el=mk('jsc '+kind,(kind==='porta'?'<div class="jf jdoor" '+bgi(ART.kill()[0])+'></div>':'')+(kind==='buio'?'<div class="jf jeyes" '+bgi(A)+'></div>':'')+
-   '<div class="jf ja" '+bgi(A)+'></div><div class="jf jb" '+bgi(B)+'></div><div class="jf jclaw" '+bgi(ART.kill()[1])+'></div><div class="jvig"></div>',document.documentElement);
+  const [A,B]=ART.scare(), lead=.02, end=lead+1.75;
+  const el=mk('jsc colpo','<div class="jf ja" '+bgi(A)+'></div><div class="jf jb" '+bgi(B)+'></div><div class="jf jclaw" '+bgi(ART.kill()[1])+'></div><div class="jvig"></div>',document.documentElement);
   el.style.setProperty('--t',lead+'s');
-  try{ MUS.dread(kind,lead,end+.4); }catch(e){}
-  if(kind!=='colpo')buzz(kind==='porta'?[0,250,60,360,60,360,60]:[0,300,40,700,60]);
+  try{ MUS.dread('colpo',lead,end+.4); }catch(e){}
   setTimeout(()=>{ if(el.isConnected)buzz([500,60,300,60,700]); },lead*1000);
   setTimeout(()=>el.classList.add('out'),end*1000); setTimeout(()=>el.remove(),end*1000+700);
   return true;
@@ -930,49 +904,35 @@ const GL=(function(){
    document.addEventListener('pointermove',mv,true); document.addEventListener('pointerdown',mv,true); document.addEventListener('touchmove',mv,{capture:true,passive:true});
    run(()=>{ clearInterval(ey); d.remove(); document.removeEventListener('pointermove',mv,true); document.removeEventListener('pointerdown',mv,true); document.removeEventListener('touchmove',mv,true); },6000); return;
   }
-  if(k==='nebbia'){
-   const c=document.createElement('canvas'); c.className='pkn'; const W=c.width=Math.ceil(innerWidth/2), H=c.height=Math.ceil(innerHeight/2); document.body.appendChild(c);
-   const x=c.getContext('2d'); x.fillStyle='#141c28'; x.fillRect(0,0,W,H);
-   for(let n=0;n<70;n++){ const r=20+Math.random()*60, px=Math.random()*W, py=Math.random()*H, g=x.createRadialGradient(px,py,0,px,py,r); g.addColorStop(0,'rgba(150,170,190,.38)'); g.addColorStop(1,'rgba(20,28,40,0)'); x.fillStyle=g; x.beginPath(); x.arc(px,py,r,0,7); x.fill(); }
-   x.globalCompositeOperation='destination-out';
-   const end=()=>{ if(!c.parentNode)return; c.classList.add('out'); setTimeout(()=>c.remove(),500); };
-   const rub=e=>{ e.preventDefault(); const p=e.touches?e.touches[0]:e, b=c.getBoundingClientRect(); const px=(p.clientX-b.left)/2, py=(p.clientY-b.top)/2; const g=x.createRadialGradient(px,py,0,px,py,26); g.addColorStop(0,'rgba(0,0,0,1)'); g.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=g; x.beginPath(); x.arc(px,py,26,0,7); x.fill(); };
-   c.addEventListener('pointermove',rub); c.addEventListener('pointerdown',rub); c.addEventListener('touchmove',rub,{passive:false});
-   const chk=setInterval(()=>{ if(!c.parentNode){ clearInterval(chk); return; } const d=x.getImageData(0,0,W,H).data; let a=0,t=0; for(let i=3;i<d.length;i+=64){ t++; if(d[i]>60)a++; } if(a/t<.3){ clearInterval(chk); end(); } },500);
-   run(()=>{ clearInterval(chk); end(); },12000); return;
-  }
+  if(k==='nebbia'){ const end=smoke(); run(end,15000); return; }
   if(k==='nomi'){
    const scr=s=>s.replace(/[A-Za-zÀ-ÿ]{2,}/g,w=>w.split('').sort(()=>Math.random()-.5).join(''));
    const it=setInterval(()=>{ document.querySelectorAll('.opt,.mgr b,.tally b,.pl b,.nm').forEach(el=>{ const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT); let n; while((n=w.nextNode()))n.nodeValue=scr(n.nodeValue); }); },350);
    run(()=>{ clearInterval(it); setTimeout(()=>{ try{ render(); }catch(e){} },0); },10000); return;
   }
-  if(k==='fumo'){ const end=smoke(); run(end,15000); return; }
  }
- /* ---------- il fumo: copre tutto e se ne va solo soffiando nel microfono (o strofinando, se il microfono non c'è) ---------- */
+ /* ---------- la nebbia: copre tutto e se ne va solo pulendola col dito ---------- */
  function smoke(){
   const c=document.createElement('canvas'), x=c.getContext('2d'), W=innerWidth, H=innerHeight, q=.5; c.className='pkn'; c.width=W*q; c.height=H*q; document.body.appendChild(c); x.scale(q,q);
   const hint=mk('pks','<b></b><i><u></u></i>'), say=hint.querySelector('b'), bar=hint.querySelector('u'), tone=['118,132,150','92,105,124','150,164,182'].map(col=>{ const s=document.createElement('canvas'); s.width=s.height=128; const g=s.getContext('2d'), w=g.createRadialGradient(64,64,0,64,64,64); w.addColorStop(0,'rgba('+col+',.95)'); w.addColorStop(.5,'rgba('+col+',.6)'); w.addColorStop(1,'rgba('+col+',0)'); g.fillStyle=w; g.fillRect(0,0,128,128); return s; });
   const P=[]; for(let k=0;k<110;k++){ const hx=(k%8+.5)/8*W, hy=(Math.floor(k/8)+.5)/14*H; P.push({hx,hy,x:hx+(Math.random()-.5)*90,y:hy+(Math.random()-.5)*90,vx:0,vy:0,r:W*(.24+Math.random()*.16),k:Math.random()*6.28,s:tone[k%3],a:1}); }
-  const FULL=2.8; let need=FULL, done=false, last=performance.now(), mic=false, mx=null, my=0; const t0=last;
-  const words=()=>{ say.textContent=mic?'Soffia sullo schermo!':'Strofina via il fumo!'; }; words();
-  MIC.open().then(ok=>{ if(done){ MIC.close(); return; } mic=ok; words(); });
+  const FULL=2.8; let need=FULL, done=false, last=performance.now(), mx=null, my=0; const t0=last;
+  say.textContent='Pulisci la nebbia col dito!';
   try{ MUS.hush(15000); }catch(e){}
   const mv=e=>{ e.preventDefault(); mx=e.clientX; my=e.clientY; }; c.addEventListener('pointermove',mv); c.addEventListener('pointerdown',mv);
-  const stop=()=>{ if(done)return; done=true; hint.remove(); MIC.close(); try{ MUS.hush(200); }catch(e){} c.classList.add('out'); setTimeout(()=>c.remove(),600); };
+  const stop=()=>{ if(done)return; done=true; hint.remove(); try{ MUS.hush(200); }catch(e){} c.classList.add('out'); setTimeout(()=>c.remove(),600); };
   const draw=()=>{
    if(!c.isConnected)return; const n=performance.now(), dt=Math.min(.05,(n-last)/1000), t=(n-t0)/1000; last=n;
-   const b=mic&&!done?MIC.blow():0; let f=b; if(b>0)need-=dt*(.6+b*.9);
    x.clearRect(0,0,W,H); const back=Math.min(1,t/.7)*Math.max(0,Math.min(1,need/1.1)); x.fillStyle='rgba(58,68,84,'+(.93*back)+')'; x.fillRect(0,0,W,H);
    P.forEach(p=>{
-    if(f>0){ const dx=p.x-W/2, dy=p.y-H*1.05, d=Math.hypot(dx,dy)||1; p.vx+=(dx/d*900+(Math.random()-.5)*600)*f*dt; p.vy+=(dy/d*1150)*f*dt; }
     if(mx!=null){ const dx=p.x-mx, dy=p.y-my, d=Math.hypot(dx,dy); if(d<95){ p.a=Math.max(0,p.a-dt*5); p.vx+=dx/(d||1)*520*dt; p.vy+=dy/(d||1)*520*dt; } }
     if(!done&&need>0&&p.a>.6){ p.vx+=(p.hx-p.x)*1.3*dt; p.vy+=(p.hy-p.y)*1.3*dt; }
     p.vx*=1-1.5*dt; p.vy*=1-1.5*dt; p.x+=p.vx*dt+Math.sin(t*.8+p.k)*.35; p.y+=p.vy*dt+Math.cos(t*.6+p.k)*.3;
     x.globalAlpha=Math.min(1,t/.8)*p.a*Math.max(.0,Math.min(1,need/.5+.25)); x.drawImage(p.s,p.x-p.r,p.y-p.r,p.r*2,p.r*2);
    }); x.globalAlpha=1;
-   if(mx!=null&&!mic){ const left=P.filter(p=>p.a>.4).length/P.length; need=Math.min(need,FULL*Math.max(0,(left-.35)/.65)); }
+   if(mx!=null){ const left=P.filter(p=>p.a>.4).length/P.length; need=Math.min(need,FULL*Math.max(0,(left-.35)/.65)); }
    bar.style.width=Math.round(100*(1-Math.max(0,need)/FULL))+'%';
-   if(need<=0&&!done){ delete pkOn.fumo; const y=pkStops.find(z=>z.k==='fumo'); if(y){ clearTimeout(y.t); pkStops=pkStops.filter(z=>z!==y); } stop(); }
+   if(need<=0&&!done){ delete pkOn.nebbia; const y=pkStops.find(z=>z.k==='nebbia'); if(y){ clearTimeout(y.t); pkStops=pkStops.filter(z=>z!==y); } stop(); }
    requestAnimationFrame(draw);
   };
   draw(); return stop;
@@ -1933,7 +1893,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-tc]'); if
 document.addEventListener('keydown',e=>{ if(e.target&&e.target.id==='tci'&&e.key==='Enter'){ e.preventDefault(); tcSend(); } });
 
 /* ---------- i dispetti dei morti ---------- */
-const PKL=[['mir','Specchio','lo schermo si ribalta'],['nebbia','Nebbia','da pulire col dito'],['buio','Buio','vede solo sotto il dito'],['nomi','Nomi impazziti','lettere mescolate'],['fumo','Fumo','deve soffiarlo via'],['js','Spavento','una volta per partita']];
+const PKL=[['mir','Specchio','lo schermo si ribalta'],['nebbia','Nebbia','da pulire col dito'],['buio','Buio','vede solo sotto il dito'],['nomi','Nomi impazziti','lettere mescolate'],['js','Spavento','una volta per partita']];
 const ghSrc=()=>U.scr==='og'&&ONL.O.v&&ONL.O.v.game&&ONL.O.v.game.ghost||null;
 let ghTick=null;
 function ghPanel(){
@@ -1986,7 +1946,7 @@ Se due pareggiano all'ultimo posto si rifà. Dopo tre prove ancora pari, non esc
 Anche il **Pifferaio** gioca per conto suo, da 6 giocatori in su. Per il Veggente nessuno di loro è un lupo.`},
  {t:'I morti',x:`Ogni notte un fantasma può aiutare la sua squadra: chi era del villaggio **calma** un vivo (−10 di Paranoia), chi era lupo lo **spaventa** (+10). Una sola calma e un solo spavento per notte, tra tutti.
 
-Tutti possono anche **fare dispetti ai vivi**: schermo ribaltato, nebbia, nomi mescolati, un fumo che si manda via solo **soffiando nel microfono**.
+Tutti possono anche **fare dispetti ai vivi**: schermo ribaltato, buio, nomi mescolati, una nebbia da pulire **col dito** e, una volta per partita, uno spavento.
 
 Online i dispetti si fanno in ogni momento. Con un telefono solo si scelgono di notte, e scattano quando la vittima riprende il telefono.
 
@@ -1999,7 +1959,7 @@ L'host può fermare il tempo o andare avanti subito dal **Menu**.`}
 ];
 const NIGHT_TX=['Le candele si spengono una alla volta. Qualcuno finge di dormire.','Il cane dell\'oste abbaia, poi smette di colpo.','La luna è alta. Nel bosco qualcosa cammina piano.','Tutte le porte sono chiuse. Quasi tutte.','Il vento sbatte una finestra. O forse non è il vento.'];
 const DAY_TX=['In piazza c\'è già chi punta il dito.','L\'Oste serve da bere. Nessuno vuole bere per primo.','Ieri vi salutavate. Oggi vi contate.','Al mercato si parla piano e si guarda storto.','Restate in pochi, e qualcuno di voi mente benissimo.'];
-const HELP={mic_no:{t:'Microfono bloccato',x:'Il telefono non ha dato il permesso. Se vuoi soffiare, sbloccalo dalle impostazioni del sito nel browser e riprova.\n\nIntanto si gioca lo stesso: il fumo lo strofini via col dito.'},mic:{t:'Perché il microfono',x:'I morti possono riempirti lo schermo di fumo. Con il microfono attivo lo mandi via **soffiando sul telefono**; altrimenti lo strofini col dito.\n\nIl gioco ascolta solo in quel momento, per capire se stai soffiando. Non registra e non manda niente a nessuno.'},cor:{t:'I jolly',x:'Un jolly è un ruolo a sé, con un obiettivo segreto tutto suo: non ha i poteri di un altro personaggio. Ce n\'è al massimo uno, da 5 giocatori in su.\n\n**L\'Indemoniato** vince con i lupi, ma non sa chi sono.\n\n**Il Giullare** vince se viene eliminato di giorno.\n\n**L\'Eretico** converte un giocatore ogni notte e vince se alla fine è vivo e i suoi convertiti morti sono più di quelli vivi.'}};
+const HELP={cor:{t:'I jolly',x:'Un jolly è un ruolo a sé, con un obiettivo segreto tutto suo: non ha i poteri di un altro personaggio. Ce n\'è al massimo uno, da 5 giocatori in su.\n\n**L\'Indemoniato** vince con i lupi, ma non sa chi sono.\n\n**Il Giullare** vince se viene eliminato di giorno.\n\n**L\'Eretico** converte un giocatore ogni notte e vince se alla fine è vivo e i suoi convertiti morti sono più di quelli vivi.'}};
 const qh=k=>btn('?','help','qh',' data-v="'+k+'" aria-label="Che cos\'è"');
 const CREDITS=['Allevatore di lupi','Pettinatore di lupi','Ufficio reclami dei morti','Psicologo del Giullare','Avvocato del Falsario','Assaggiatore ufficiale dell\'Oste','Controfigura della Contessa','Controfigura della controfigura','Riparazione porte (chiedere al Fabbro)','Tende della Comare','Accordatore del Pifferaio','Stuntman del Cavaliere','Addetto alla luna piena','Organizzatore di funerali (molto impegnato)','Responsabile degli spaventi (si scusa)','Quello che ha detto «dai, un\'ultima partita»','Ideazione','Regia','Musiche','Si ringrazia'].map(x=>[x,FD]).concat([['Sviluppo di Francesco Difraja','La mamma di Francesco Difraja']]);
 
@@ -2020,12 +1980,11 @@ const row=(l,c)=>'<div class="row"><span>'+l+'</span>'+c+'</div>';
 const stepr=(v,a,lo,hi,x)=>'<div class="step">'+btn('−',a,'sm',(x||'')+' data-v="'+(v-1)+'"'+(v<=lo?' disabled':'')+' aria-label="Meno"')+'<b>'+v+'</b>'+btn('+',a,'sm',(x||'')+' data-v="'+(v+1)+'"'+(v>=hi?' disabled':'')+' aria-label="Più"')+'</div>';
 const COR_O=[['mai','Mai'],['caso','A caso'],['sempre','Sempre']], VOT_O=[['segreto','Segreto'],['a voce','A voce']], TIM_O=[[0,'Libera'],[120,'2 min'],[180,'3 min'],[300,'5 min']];
 /* il permesso del microfono, chiesto prima e spiegato */
-const micRow=()=>MIC.can()?row('Microfono '+qh('mic'),MIC.on()?'<div class="seg">'+btn('Attivo','mic_off','sm on')+'</div>':btn('Attiva','mic_on','sm')):'';
 function sSetup(){
  const S=U.set;
  return {c:'menu',bg:'notte',h:head('Nuova partita'),
   b:row('Giocatori',stepr(S.n,'sn',MINP,MAXP))+'<div class="names'+(S.n>10?' c3':'')+'">'+Array.from({length:S.n},(z,i)=>'<input class="nm" data-i="'+i+'" maxlength="12" value="'+esc(S.names[i]||'')+'" placeholder="Nome '+(i+1)+'" aria-label="Nome del giocatore '+(i+1)+'" autocomplete="off">').join('')+'</div>'+
-   row('Lupi',stepr(S.imp,'si',minImp(S.n),maxImp(S.n)))+row('Jolly '+qh('cor'),seg(COR_O,S.cor,'sc'))+row('Voto',seg(VOT_O,S.vote,'sv'))+row('Discussione',seg(TIM_O,S.timer,'st'))+micRow(),
+   row('Lupi',stepr(S.imp,'si',minImp(S.n),maxImp(S.n)))+row('Jolly '+qh('cor'),seg(COR_O,S.cor,'sc'))+row('Voto',seg(VOT_O,S.vote,'sv'))+row('Discussione',seg(TIM_O,S.timer,'st')),
   f:pri('Distribuisci i ruoli','go')+btn('Indietro','title','lite')};
 }
 function sChars(){
@@ -2296,7 +2255,6 @@ const goG=()=>{ U.scr='game'; U.open=false; U.d={}; U.ns=0; U.pg=0; };
 function act(d){
  const a=d.a, v=d.v;
  if(a==='online'||a.slice(0,2)==='o_'){ if(['o_leave','o_hold','o_go'].indexOf(a)>=0)U.menu=false; ONL.act(d); return; }
- if(a==='mic_on'){ MIC.ask().then(ok=>{ render(); if(!ok)U.help='mic_no',render(); }); return; } if(a==='mic_off'){ MIC.off(); return; }
  if(a==='help'){ U.help=v; return; } if(a==='help_x'){ U.help=null; return; }
  if(a==='mus'){ MUS.cycle(); return; }
  if(a==='gh_open'){ U.gh=true; U.ghMsg=''; ONL.O.err=''; return; } if(a==='gh_x'){ U.gh=false; return; } if(a==='gh_t'){ U.ghT=+v; U.ghMsg=''; return; }
@@ -2569,7 +2527,6 @@ const ONL=(function(){
   let b='<div class="roomc"><b>'+esc(v.code)+'</b>'+btn('Copia link','o_copy','sm')+btn('Invita','o_wa','sm')+'</div><div class="lob">'+v.players.map(p=>'<div class="lp"><i class="cdot'+(p.conn?' on':'')+'"></i><span>'+esc(p.name)+(p.id===v.me?' (tu)':'')+'</span><small>'+(p.host?'host':p.ready?'pronto':'…')+'</small>'+(v.host&&p.id!==v.me?btn('✕','o_kick','sm',' data-v="'+esc(p.id)+'" aria-label="Espelli '+esc(p.name)+'"'):'')+'</div>').join('')+'</div>';
   if(v.host)b+=row('Lupi',stepr(S.imp,'o_set',minImp(n),maxImp(Math.max(4,n)),k('imp')))+row('Jolly '+qh('cor'),seg(COR_O,S.cor,'o_set',k('cor')))+row('Voto',seg(VOT_O,S.vote,'o_set',k('vote')))+row('Discussione',seg(TIM_O,S.timer,'o_set',k('timer')))+row('Per scegliere',seg(SEC_O,S.sec,'o_set',k('sec')));
   else b+=mut('Lupi: '+S.imp+'. Jolly: '+lab(COR_O,S.cor).toLowerCase()+'. Voto '+S.vote+'. Discussione: '+lab(TIM_O,S.timer).toLowerCase()+'. '+S.sec+' secondi per scegliere.');
-  b+=micRow();
   const nr=v.players.filter(p=>!p.ready&&!p.host).length;
   return {c:'menu',h:head('La stanza',n+(n===1?' giocatore':' giocatori')+(n<4?', ne servono 4':'')),b:b+err(),f:(v.host?pri(n>=4&&nr?'Aspettiamo '+nr+(nr>1?' giocatori':' giocatore'):'Inizia la partita','o_start',n<4||nr?' disabled':''):pri(mp.ready?'Non sono più pronto':'Sono pronto','o_ready'))+'<div class="row2">'+btn('Esci','o_leave','lite')+(v.host?btn('Chiudi la stanza','o_close','lite'):'')+'</div>'};
  }

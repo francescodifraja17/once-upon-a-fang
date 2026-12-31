@@ -269,7 +269,7 @@ function backToLobby(room){
  room.state='lobby'; room.G=null; room.map={}; room.players.forEach(p=>{ p.ready=false; });
 }
 /* i dispetti dei morti: k → secondi di attesa per chi lo fa */
-const PRK={mir:{cd:30},nebbia:{cd:40},buio:{cd:45},nomi:{cd:30},fumo:{cd:35},js:{cd:20}};
+const PRK={mir:{cd:30},nebbia:{cd:40},buio:{cd:45},nomi:{cd:30},js:{cd:20}};
 /* 1 = connesso, 0 = disconnesso da poco, 2 = uscito */
 function absent(room,i){ const id=Object.keys(room.map).find(k=>room.map[k]===i); const p=pl(room,id); if(!p||p.left)return 2; return p.conn?1:0; }
 /* ---------- la vista di ciascun giocatore ---------- */
