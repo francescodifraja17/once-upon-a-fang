@@ -69,6 +69,9 @@ const FEAR={start:0,tutti:10,uno:35,cura:20,eco:10,max:100};
 const howlV=n=>{ n=Math.sqrt(Math.max(1,n)); return {tutti:Math.round(FEAR.tutti/n),uno:Math.round(FEAR.uno/n)}; };
 function fearAdd(x,v){ const p=G.pl[x]; if(!p.alive||p.imp)return; if(p.c==='Cavaliere'&&v>0)v=Math.ceil(v/2); p.fear=Math.max(0,Math.min(FEAR.max,p.fear+v)); }
 
+/* la Paranoia media del villaggio (i lupi non contano): disturba le schermate di tutti e quelle dei morti */
+function fearAvg(){ const a=innAlive(); return a.length?Math.round(a.reduce((s,x)=>s+G.pl[x].fear,0)/a.length):0; }
+
 /* ---- stato ---- */
 let G=null;
 const rnd=n=>Math.floor(Math.random()*n);

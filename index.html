@@ -276,7 +276,7 @@ body.gdrk #app{filter:brightness(.05) contrast(2)}
 <script>if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)&&!/claude|localhost/.test(location.hostname))addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});</script>
 <script>
 'use strict';
-const BUILD='38d340627b';
+const BUILD='3b287c8007';
 /* ===== ONCE UPON A FANG — regole e motore della partita (nessun accesso al DOM: si prova anche da node) ===== */
 
 const MINP=4, MAXP=20, TELEMAX=40, TCMAX=120;
@@ -346,6 +346,9 @@ const FEAR={start:0,tutti:10,uno:35,cura:20,eco:10,max:100};
 /* più lupi ci sono, meno vale l'ululato di ognuno: insieme restano più forti, ma non il doppio */
 const howlV=n=>{ n=Math.sqrt(Math.max(1,n)); return {tutti:Math.round(FEAR.tutti/n),uno:Math.round(FEAR.uno/n)}; };
 function fearAdd(x,v){ const p=G.pl[x]; if(!p.alive||p.imp)return; if(p.c==='Cavaliere'&&v>0)v=Math.ceil(v/2); p.fear=Math.max(0,Math.min(FEAR.max,p.fear+v)); }
+
+/* la Paranoia media del villaggio (i lupi non contano): disturba le schermate di tutti e quelle dei morti */
+function fearAvg(){ const a=innAlive(); return a.length?Math.round(a.reduce((s,x)=>s+G.pl[x].fear,0)/a.length):0; }
 
 /* ---- stato ---- */
 let G=null;
@@ -1029,13 +1032,14 @@ const GL=(function(){
  function lie(){
   const E=[...document.querySelectorAll('.scr .txt p, .scr .mut p')].filter(e=>!e.dataset.l&&e.textContent.length>18); if(!E.length)return; const e=pick(E), h=e.innerHTML, N=othersNames(), n=N.length?pick(N):'';
   const S=['Non voltarti.','Hanno già deciso che tocca a te.','Ti ha sentito respirare.','Conta di nuovo quanti siete.','Quella porta era chiusa.','Non sei tu a tenere il telefono.','Stanotte graffia anche tu.'].concat(n?[n+' ti sta guardando.',n+' sa chi sei.',n+' non dorme mai.','Chiedi a '+n+' dov\'era.']:[]);
-  e.dataset.l=1; e.innerHTML='<span class="pxl">'+esc(pick(S))+'</span>'; setTimeout(()=>{ if(e.isConnected){ e.innerHTML=h; delete e.dataset.l; } },2600);
+  e.dataset.l=1; e.style.minHeight=e.offsetHeight+'px'; e.innerHTML='<span class="pxl">'+esc(pick(S))+'</span>'; setTimeout(()=>{ if(e.isConnected){ e.innerHTML=h; e.style.minHeight=''; delete e.dataset.l; } },2600);
  }
  const FXS={eyes,face,scratch,breath,pulse,mask,melt,lie,scr:scramble,jitter,shake:()=>body('gshk',500),tilt:()=>body(Math.random()<.5?'gtl':'gtr',900),mirror:()=>body('gmir',1500),flip:()=>body('gflp',1500),dark:()=>body('gdrk',700)};
  function hit(L){
   const fx=['eyes','breath','scr','melt']; if(L>=.25)fx.push('lie','mask','eyes','tilt'); if(L>=.45)fx.push('scratch','face','pulse','lie','mask','mirror'); if(L>=.7)fx.push('face','scratch','pulse','flip','dark','shake','jitter');
   const a=pick(fx); if(!calm()||['lie','scr','eyes'].indexOf(a)>=0)FXS[a](L); if(L>=.75&&!calm())setTimeout(()=>{ if(fearLv())FXS[pick(['eyes','breath','melt','lie'])](L); },500);
  }
+ let tm=null;
  function loop(){ clearTimeout(tm); const L=fearLv(); if(!L)return; tm=setTimeout(()=>{ const l=fearLv(); if(l&&!document.querySelector('.modal,#tchat,.kla,.jsc,.flipov')&&!MGP.live)hit(l); loop(); },(1800+Math.random()*5000)*(1-.65*L)+700); }
  const refresh=()=>{ loop(); decorate(fearLv()); };
  /* il buio morde: più Paranoia, più spesso. Anche i lupi, con una Paranoia finta, così un urlo non smaschera nessuno */
@@ -2191,7 +2195,7 @@ function render(){
  fitLogo();
  Object.keys(kept).forEach(id=>{ const el=document.getElementById(id); if(el&&!el.value)el.value=kept[id]; });
  if(foc){ const el=document.getElementById(foc.id); if(el){ try{ el.focus({preventScroll:true}); el.setSelectionRange(foc.s,foc.e); }catch(e){} } }
- if(TC.open)tcDraw(); fit(); try{ GL.refresh(); }catch(e){} try{ MUS.sync(); }catch(e){} if(!vT)voiceLoop();
+ if(TC.open)tcDraw(); fit(); try{ GL.refresh(); }catch(e){ console.error(e); } try{ MUS.sync(); }catch(e){ console.error(e); } if(!vT)voiceLoop();
 }
 /* tutto in una pagina: si rimpicciolisce il testo finché ci sta */
 function fit(){
@@ -2348,10 +2352,14 @@ function nightAdvance(){ const N=G.night; if(N.k<N.ord.length||N.ek<N.eord.lengt
 function afterVote(R){ voteApply(R); if(R.kind==='out'){ winCheck(); sfx('die'); } G.phase='verdict'; }
 /* quanta Paranoia deve disturbare lo schermo di adesso (0-1). I lupi hanno lo schermo pulito */
 function fearLv(){
- let v=0; if(U.scr==='og'){ const g=ONL.O.v&&ONL.O.v.game, m=g&&g.me; if(m&&m.alive&&!m.imp&&['deal','end','duel'].indexOf(g.phase)<0)v=m.fear; }
+ let v=0; if(U.scr==='og'){ const g=ONL.O.v&&ONL.O.v.game, m=g&&g.me; if(m&&!g.winner&&['deal','end','duel'].indexOf(g.phase)<0){ if(!m.alive)return .5*fearL(g.amb||0); if(!m.imp)v=m.fear; } }
  else if(U.scr==='game'&&G&&U.open&&['night','vote'].indexOf(G.phase)>=0){ const i=curI(); if(i>=0&&!G.pl[i].imp)v=G.pl[i].fear; }
- return v<30?0:Math.min(1,.08+.92*(v-30)/70);
+ /* sulle schermate di tutti conta la media, attenuata */
+ else if(U.scr==='game'&&G&&!G.winner&&['dawn','day','verdict'].indexOf(G.phase)>=0)return .55*fearL(fearAvg());
+ return fearL(v);
 }
+/* si comincia dal primo ululato e si peggiora fino a 100 */
+const fearL=v=>v<10?0:Math.min(1,.15+.85*(v-10)/90);
 const othersNames=()=>{ if(U.scr==='og'){ const g=ONL.O.v.game; return g.pl.filter((p,i)=>p.alive&&i!==g.me.i).map(p=>p.name); } const i=curI(); return G.pl.filter((p,k)=>p.alive&&k!==i).map(p=>p.name); };
 const deadNames=()=>U.scr==='og'?ONL.O.v.game.pl.filter(p=>!p.alive).map(p=>p.name):G.pl.filter(p=>!p.alive).map(p=>p.name);
 /* chi ha il telefono in mano nei turni segreti */
