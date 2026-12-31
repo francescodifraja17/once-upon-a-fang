@@ -215,6 +215,12 @@ function gameAct(room,i,host,a,m){
   G.pk.q.push({id:++G.pk.n,to:t,k,at:now}); if(G.pk.q.length>40)G.pk.q.splice(0,G.pk.q.length-40);
   return;
  }
+ if(a==='gchat'){
+  if(G.winner||ph==='end'||!R.twinTalk(i))fail('Non puoi scrivere qui.');
+  const t=String(m.t||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,TCMAX); if(!t)fail('Messaggio vuoto.');
+  G.gchat=G.gchat||[]; G.gchat.push({i:i,t:t}); if(G.gchat.length>300)G.gchat.splice(0,G.gchat.length-300);
+  return;
+ }
  if(a==='tchat'){
   if(!me.imp||!me.alive||G.winner||ph==='end')fail('Non puoi scrivere qui.');
   const t=String(m.t||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,TCMAX); if(!t)fail('Messaggio vuoto.');
@@ -301,9 +307,11 @@ function gameView(room,i){
   T:R.alive().filter(x=>absent(room,x)===1).map(x=>({i:x,name:G.pl[x].name,busy:Math.max(0,((K&&K.tg[x])||0)-now)}))};
  /* la chat e i nomi del branco arrivano solo ai lupi: a nessun altro, nemmeno per sbaglio */
  if(p.imp){ g.tchat=(G.tchat||[]).slice(-120).map(x=>({name:G.pl[x.i].name,t:x.t,mine:x.i===i})); g.me.mates=R.impOf().filter(x=>x!==i).map(x=>G.pl[x].name); }
+ /* la chat dei Gemelli: solo a loro due. Se uno è diventato lupo, l'altro non riceve nessun segno */
+ if(p.c==='Gemelli'){ const t=R.twinOf(i); if(t>=0){ g.gchat=(G.gchat||[]).slice(-120).map(x=>({name:G.pl[x.i].name,t:x.t,mine:x.i===i})); g.gem={name:G.pl[t].name,ok:R.twinTalk(i)}; } }
  if(ph==='deal'){ g.ready=!!G.rd[i]; g.waiting=G.pl.filter((q,x)=>q.alive&&!G.rd[x]).length; }
  if(ph==='night'){ const N=G.night, inN=N.ord.includes(i), done=inN&&(i in N.ab);
-  g.night={mine:inN,done:done,out:done?N.out[i]||null:null,waiting:N.ord.filter(x=>!(x in N.ab)).length,o:inN&&!done?R.nightData(i):null,eco:!p.alive&&N.eord.includes(i)?R.ecoInfo(i):null}; }
+  g.night={mine:inN,done:done,out:done?N.out[i]||null:null,waiting:N.ord.filter(x=>!(x in N.ab)).length,o:inN&&!done?Object.assign(R.nightData(i),{on:1}):null,eco:!p.alive&&N.eord.includes(i)?R.ecoInfo(i):null}; }
  if(ph==='duel'){ const D=G.duel, inD=D.ids.includes(i);
   g.duel={ids:D.ids.map(x=>P(G,x)),game:D.game,data:inD?D.data:null,rd:D.rd,st:D.st,rdy:D.rdy,sc:D.sc,fs:D.fs,er:D.er,vl:D.vl,pg:D.pg,cd:D.st==='play'?D.t0-now:0,inD:inD,done:inD&&(i in D.sc),
    again:D.again?D.again.map(x=>G.pl[x].name):null,res:D.res?{kind:D.res.kind,out:D.res.out!=null?D.res.out:null}:null}; }

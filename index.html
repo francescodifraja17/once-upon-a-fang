@@ -269,6 +269,9 @@ body.gdrk #app{filter:brightness(.05) contrast(2)}
 .m-title .logo{margin-top:auto;padding-bottom:.12em;opacity:.62}
 /* il davanti della carta non esiste finché la carta non è di taglio: nessuna anticipazione */
 .ff{animation:ffon .01s 2.07s both}.fb{animation:fboff .01s 2.08s both}@keyframes ffon{from{visibility:hidden}to{visibility:visible}}@keyframes fboff{from{visibility:visible}to{visibility:hidden}}
+/* la chat dei Gemelli */
+.top .b.twinb{border-color:#8fb4d8;color:#cfe2f5}#tchat.gem{background:rgba(4,12,26,.62)}
+#tchat.gem .tcw{background:#0c1828}#tchat.gem .tcm{background:#16283f}#tchat.gem .tcm.me{background:#23486f}#tchat.gem .tch b,#tchat.gem .tcm b{color:#a9cdf0}#tchat.gem .tch span{color:#b9c6d6}.twinb .tcn{background:#4f86bd}
 </style>
 </head>
 <body>
@@ -277,7 +280,7 @@ body.gdrk #app{filter:brightness(.05) contrast(2)}
 <script>if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)&&!/claude|localhost/.test(location.hostname))addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});</script>
 <script>
 'use strict';
-const BUILD='78f6a5afc1';
+const BUILD='51179f8267';
 /* ===== ONCE UPON A FANG — regole e motore della partita (nessun accesso al DOM: si prova anche da node) ===== */
 
 const MINP=4, MAXP=20, TELEMAX=40, TCMAX=120;
@@ -313,7 +316,7 @@ const CHARS={
  Cantastorie:{g:'m',d:'Conosce tutte le ballate sui lupi. Alcune non sono inventate.',
   ab:'La ballata dei lupi',ad:'Una volta per partita scopre quanti lupi sono ancora vivi, ma non chi sono.',kind:'free',once:1,fn:'Indagine'},
  Gemelli:{g:'p',d:'Fratello e sorella. Finiscono le frasi l\'uno dell\'altra, e a volte anche le liti.',
-  ab:'Legame di sangue',ad:'Sono due giocatori e sanno l\'uno dell\'altra. Se alla fine sono vivi entrambi, vincono insieme, chiunque vinca. Una volta per partita ognuno può mandare all\'altro un messaggio segreto.',kind:'twin',fn:'Legame'},
+  ab:'Legame di sangue',ad:'Sono due giocatori e sanno l\'uno dell\'altra. Se alla fine sono vivi entrambi, vincono insieme, chiunque vinca. Possono parlarsi in segreto ogni notte (online sempre).',kind:'twin',fn:'Legame'},
  Ladro:{g:'m',d:'Entra dalle finestre e saluta sempre prima di uscire.',
   ab:'Mani leste',ad:'Una notte sì e una no ruba un potere a caso a un altro giocatore e lo usa subito, anche se quello l\'aveva già finito. Il derubato, per quella notte, resta senza.',kind:'passive',fn:'Furto'},
  Pifferaio:{g:'m',d:'È arrivato con la fiera e non se n\'è più andato. La sua musica resta in testa.',
@@ -444,18 +447,20 @@ function abWhy(i){
  if(c==='Ladro')return barred(i)?'porta':theftNight()?'empty':'rest';
  if(C.kind==='passive')return 'passive';
  if(barred(i))return 'porta';
- if(C.kind==='twin'){ const t=twinOf(i); return p.used.tele?'sent':t>=0&&G.pl[t].alive?'':'solo'; }
+ if(C.kind==='twin')return 'twin';
  if(c===p.c&&spent(i))return 'spent';
  if(c===p.c&&robbedBy(i)>=0)return 'robbed';
  if(C.kind!=='free'&&!abTargets(i,c).length)return C.late&&!G.vis?'late':c==='Medium'?'nodead':'none';
  return '';
 }
 const abAvail=i=>!abWhy(i);
+/* i Gemelli si parlano finché sono vivi tutti e due, anche se uno è diventato lupo o ha la porta sbarrata */
+const twinTalk=i=>{ if(G.pl[i].c!=='Gemelli'||!G.pl[i].alive)return false; const t=twinOf(i); return t>=0&&G.pl[t].alive; };
 /* tutto quello che serve per mostrare il passo del potere, uguale sul telefono unico e online */
 function abInfo(i){
  const p=G.pl[i], c=roleOf(i), why=abWhy(i), P=x=>({i:x,name:nm(x)}), l=p.c==='Ladro'?lootOf(i):null;
  const o={c:c,own:p.c,kind:CHARS[c].kind,avail:!why,why:why,T:why||p.imp?[]:abTargets(i,c).map(P),memo:p.memo.slice(-6)};
- if(p.c==='Gemelli'){ const t=twinOf(i); o.twin=t>=0?nm(t):null; o.twinDead=t<0||!G.pl[t].alive; o.inbox=G.tele.filter(m=>m.to===i&&m.day<G.day).map(m=>m.t); }
+ if(p.c==='Gemelli'){ const t=twinOf(i); o.twin=t>=0?nm(t):null; o.twinDead=t<0||!G.pl[t].alive; o.talk=twinTalk(i); o.inbox=G.tele.filter(m=>m.to===i&&!m.read).map(m=>m.t); }
  if(p.c==='Pifferaio')o.hyp=alive().filter(x=>x!==i&&G.pl[x].hyp).map(nm);
  if(l)o.loot={ok:true};
  if(c==='Guaritrice'&&G.nurseLast[i]!=null&&G.pl[G.nurseLast[i]].alive)o.nurseLast=nm(G.nurseLast[i]);
@@ -489,16 +494,17 @@ function nightAct(i,ch){
  if(p.cor==='eretico'&&!barred(i)&&(conv==null||convTargets(i).indexOf(conv)<0))return false;
  const c=roleOf(i), C=CHARS[c];
  if(ch.ab){
-  if(!abAvail(i)||C.kind==='twin')return false;
+  if(!abAvail(i))return false;
   if(C.kind==='free')ab={t:null,c:c};
   else { const t=+ch.ab.t; if(abTargets(i,c).indexOf(t)<0)return false; ab={t:t,c:c}; }
  }
- if(ch.tele!=null&&String(ch.tele).trim()){ if(p.c!=='Gemelli'||!abAvail(i))return false; tele=String(ch.tele).replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,TELEMAX); }
+ if(ch.tele!=null&&String(ch.tele).trim()){ if(!twinTalk(i))return false; tele=String(ch.tele).replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,TELEMAX); }
  /* da qui in poi si scrive: tutto è già stato controllato */
  if(p.imp&&!barred(i)){ if(kill!=null)N.kv[i]=kill; if(howl)N.hv[i]={m:howl.m,t:howl.m==='uno'?+howl.t:null}; }
  if(p.cor==='eretico'&&!barred(i))N.cv[i]=conv;
  if(ch.sus!=null&&needSus(i)&&susTargets(i).indexOf(+ch.sus)>=0)N.sus[i]=+ch.sus;
- if(tele){ G.tele.push({from:i,to:twinOf(i),t:tele,day:G.day}); p.used.tele=1; }
+ if(p.c==='Gemelli')G.tele.forEach(m=>{ if(m.to===i)m.read=1; });
+ if(tele)G.tele.push({from:i,to:twinOf(i),t:tele,day:G.day});
  N.ab[i]=ab;
  N.out[i]=ab?discover(i,ab):null;
  return true;
@@ -951,20 +957,22 @@ const GL=(function(){
  }
  const GARB='▓▒░█▚▞◢◣⌁≋';
  function flash(cls,ms){ const s=document.querySelector('.scr'); if(!s)return; s.classList.add(cls); setTimeout(()=>s.classList.remove(cls),ms); }
+ /* le lettere impazziscono una alla volta: la lettera, un simbolo per meno di un secondo, poi di nuovo la lettera */
+ const busy=new WeakMap();
+ function flick(node,n){
+  const t=node.nodeValue, ix=[...t].length===t.length?[...t].map((c,k)=>k).filter(k=>/[A-Za-zÀ-ù]/.test(t[k])):[]; if(busy.has(node)||!ix.length)return;
+  const L=[]; for(;n>0&&ix.length;n--)L.push(ix.splice(Math.floor(Math.random()*ix.length),1)[0]);
+  const on=new Map(); let left=L.length; busy.set(node,t);
+  const put=()=>{ if(node.isConnected)node.nodeValue=[...t].map((c,k)=>on.has(k)?on.get(k):c).join(''); };
+  L.forEach(k=>setTimeout(()=>{ on.set(k,pick(GARB)); put(); setTimeout(()=>{ on.delete(k); put(); if(!--left)busy.delete(node); },220+Math.random()*480); },Math.random()*700));
+ }
+ const isBusy=e=>{ const w=document.createTreeWalker(e,NodeFilter.SHOW_TEXT); let n; while((n=w.nextNode()))if(busy.has(n))return true; return false; };
  function scramble(L){
-  const els=[...document.querySelectorAll('.scr .txt p, .scr .mut p, .scr .hd h1, .scr .msg p')];
-  const n=1+Math.floor(L*3);
-  for(let k=0;k<n&&els.length;k++){
-   const e=els.splice(Math.floor(Math.random()*els.length),1)[0]; const html=e.innerHTML;
-   e.innerHTML=html.replace(/>([^<]+)</g,(m,t)=>'>'+t.replace(/[A-Za-zÀ-ù]/g,c=>Math.random()<.18+L*.25?pick(GARB):c)+'<');
-   if(!/[<>]/.test(html))e.textContent=html.replace(/[A-Za-zÀ-ù]/g,c=>Math.random()<.18+L*.25?pick(GARB):c);
-   setTimeout(()=>{ e.innerHTML=html; },260+L*500);
-  }
+  const T=[]; document.querySelectorAll('.scr .txt p, .scr .mut p, .scr .hd h1, .scr .msg p, .scr .opt, .scr .alive span').forEach(e=>{ if(e.dataset.l||e.dataset.m)return; const w=document.createTreeWalker(e,NodeFilter.SHOW_TEXT); let n; while((n=w.nextNode()))if(n.nodeValue.trim().length>1)T.push(n); });
+  for(let k=2+Math.floor(L*7);k>0&&T.length;k--){ const n=T.splice(Math.floor(Math.random()*T.length),1)[0], l=n.nodeValue.length; flick(n,Math.max(1,Math.round(l*(l<16?.3:.12+L*.14)))); }
  }
  function jitter(){ document.querySelectorAll('.scr .opt').forEach(b=>{ b.style.transform='translate('+(Math.random()*6-3)+'px,'+(Math.random()*4-2)+'px)'; setTimeout(()=>{ b.style.transform=''; },320); }); }
  function body(c,ms){ document.body.classList.add(c); setTimeout(()=>document.body.classList.remove(c),ms); }
- /* la prima lettera resta sempre, e se ne storpia al massimo un terzo: difficile da leggere, non impossibile */
- const garble=(t,n)=>{ const a=[...t], ix=a.map((c,k)=>k).filter(k=>k&&/[A-Za-zÀ-ù]/.test(a[k])); n=Math.min(n,Math.max(1,Math.floor(a.length/3))); for(;n>0&&ix.length;n--)a[ix.splice(Math.floor(Math.random()*ix.length),1)[0]]=pick(GARB); return a.join(''); };
  function decorate(L){
   
   if(L<.44)return;
@@ -972,10 +980,8 @@ const GL=(function(){
   document.querySelectorAll('.scr .opts').forEach(box=>{
    const bs=named(box); if(bs.length<2)return;
    for(let k=bs.length-1;k>0;k--){ const j=Math.floor(Math.random()*(k+1)); box.insertBefore(bs[j],bs[k].nextSibling); const t=bs[k]; bs[k]=bs[j]; bs[j]=t; }
-   bs.forEach(b=>{ const t=b.firstChild.nodeValue; b.dataset.n=t; if(!b.classList.contains('on'))b.firstChild.nodeValue=garble(t,1+Math.round(L*2.4)); });
-   if(L>=.65){ const dn=deadNames(); if(dn.length&&Math.random()<.75){ const g=document.createElement('button'); g.type='button'; g.className='b opt ghost'; g.textContent=garble(pick(dn),1); box.insertBefore(g,box.children[Math.floor(Math.random()*box.children.length)]||null); g.addEventListener('click',()=>{ g.classList.add('gone'); setTimeout(()=>g.remove(),400); }); } }
+   if(L>=.65){ const dn=deadNames(); if(dn.length&&Math.random()<.75){ const g=document.createElement('button'); g.type='button'; g.className='b opt ghost'; g.textContent=pick(dn); box.insertBefore(g,box.children[Math.floor(Math.random()*box.children.length)]||null); g.addEventListener('click',()=>{ g.classList.add('gone'); setTimeout(()=>g.remove(),400); }); } }
   });
-  document.querySelectorAll('.scr .alive span').forEach(s=>{ if(Math.random()<L*.6)s.textContent=garble(s.textContent,1); });
  }
  /* ---------- la Paranoia: più sale, più il telefono ti prende in giro ---------- */
  const eyeSvg='<svg viewBox="0 0 60 20"><path d="M2 5Q12 2 23 12Q10 17 2 5Z M58 5Q48 2 37 12Q50 17 58 5Z" fill="#ffb52e"/><path d="M12 6l2 5l-3 2Z M48 6l-2 5l3 2Z" fill="#1a0a02"/></svg>';
@@ -987,20 +993,20 @@ const GL=(function(){
  /* il tuo ritratto, per un attimo, non è il tuo */
  function mask(){ const c=document.querySelector('.scr .card .cpor'); if(!c)return eyes(.4); const w=document.createElement('i'); w.className='pxm'; w.style.backgroundImage='url("'+ART.por('Lupo')+'")'; c.appendChild(w); setTimeout(()=>w.remove(),900); }
  /* le lettere del titolo scivolano giù */
- function melt(){ const h=document.querySelector('.scr .hd h1'); if(!h||h.dataset.m)return; const t=h.textContent; h.dataset.m=1; h.setAttribute('aria-label',t); h.innerHTML=t.split(' ').map(w=>'<span class="pxw">'+[...w].map(c=>'<i style="--d:'+(Math.random()*.6).toFixed(2)+'s;--y:'+(14+Math.random()*46).toFixed(0)+'px;--r:'+(Math.random()*50-25).toFixed(0)+'deg">'+esc(c)+'</i>').join('')+'</span>').join(' '); setTimeout(()=>{ if(h.isConnected){ h.textContent=t; delete h.dataset.m; } },2500); }
+ function melt(){ const h=document.querySelector('.scr .hd h1'); if(!h||h.dataset.m||isBusy(h))return; const t=h.textContent; h.dataset.m=1; h.setAttribute('aria-label',t); h.innerHTML=t.split(' ').map(w=>'<span class="pxw">'+[...w].map(c=>'<i style="--d:'+(Math.random()*.6).toFixed(2)+'s;--y:'+(14+Math.random()*46).toFixed(0)+'px;--r:'+(Math.random()*50-25).toFixed(0)+'deg">'+esc(c)+'</i>').join('')+'</span>').join(' '); setTimeout(()=>{ if(h.isConnected){ h.textContent=t; delete h.dataset.m; } },2500); }
  /* una frase dello schermo diventa una bugia. Nelle regole c'è scritto di non crederci */
  function lie(){
-  const E=[...document.querySelectorAll('.scr .txt p, .scr .mut p')].filter(e=>!e.dataset.l&&e.textContent.length>18); if(!E.length)return; const e=pick(E), h=e.innerHTML, N=othersNames(), n=N.length?pick(N):'';
+  const E=[...document.querySelectorAll('.scr .txt p, .scr .mut p')].filter(e=>!e.dataset.l&&!isBusy(e)&&e.textContent.length>18); if(!E.length)return; const e=pick(E), h=e.innerHTML, N=othersNames(), n=N.length?pick(N):'';
   const S=['Non voltarti.','Hanno già deciso che tocca a te.','Ti ha sentito respirare.','Conta di nuovo quanti siete.','Quella porta era chiusa.','Non sei tu a tenere il telefono.','Stanotte graffia anche tu.'].concat(n?[n+' ti sta guardando.',n+' sa chi sei.',n+' non dorme mai.','Chiedi a '+n+' dov\'era.']:[]);
   e.dataset.l=1; e.style.minHeight=e.offsetHeight+'px'; e.innerHTML='<span class="pxl">'+esc(pick(S))+'</span>'; setTimeout(()=>{ if(e.isConnected){ e.innerHTML=h; e.style.minHeight=''; delete e.dataset.l; } },2600);
  }
  const FXS={eyes,face,scratch,breath,pulse,mask,melt,lie,scr:scramble,jitter,shake:()=>body('gshk',500),tilt:()=>body(Math.random()<.5?'gtl':'gtr',900),mirror:()=>body('gmir',1500),flip:()=>body('gflp',1500),dark:()=>body('gdrk',700)};
  function hit(L){
-  const fx=['eyes','breath','scr','melt']; if(L>=.25)fx.push('lie','mask','eyes','tilt'); if(L>=.45)fx.push('scratch','face','pulse','lie','mask','mirror'); if(L>=.7)fx.push('face','scratch','pulse','flip','dark','shake','jitter');
+  const fx=['eyes','breath','scr','melt']; if(L>=.25)fx.push('lie','mask','eyes','tilt'); if(L>=.45)fx.push('scr','scratch','face','pulse','lie','mask','mirror'); if(L>=.7)fx.push('face','scratch','pulse','flip','dark','shake','jitter');
   const a=pick(fx); if(!calm()||['lie','scr','eyes'].indexOf(a)>=0)FXS[a](L); if(L>=.75&&!calm())setTimeout(()=>{ if(fearLv())FXS[pick(['eyes','breath','melt','lie'])](L); },500);
  }
  let tm=null;
- function loop(){ clearTimeout(tm); const L=fearLv(); if(!L)return; tm=setTimeout(()=>{ const l=fearLv(); if(l&&!document.querySelector('.modal,#tchat,.kla,.jsc,.flipov')&&!MGP.live)hit(l); loop(); },(1800+Math.random()*5000)*(1-.65*L)+700); }
+ function loop(){ clearTimeout(tm); const L=fearLv(); if(!L)return; tm=setTimeout(()=>{ const l=fearLv(); if(l&&!document.querySelector('.modal,#tchat,.kla,.jsc,.flipov')&&!MGP.live)hit(l); loop(); },((1800+Math.random()*5000)*(1-.65*L)+700)/.65); }
  const refresh=()=>{ loop(); decorate(fearLv()); };
  /* il buio morde: più Paranoia, più spesso. Anche i lupi, con una Paranoia finta, così un urlo non smaschera nessuno */
  function maybe(day,f){ if(f==null)f=10+Math.random()*60; if(day>=2&&Math.random()<.04+f*.002)setTimeout(()=>{ if(!document.body.classList.contains('win'))scare(false); },900+Math.random()*2500); }
@@ -1821,12 +1827,13 @@ function howlBox(nd,D,A,none){
  const O=(none?[['','Silenzio','niente ululato']]:[]).concat([['tutti','A tutti','+'+nd.hv.tutti+' di Paranoia a ognuno'],['uno','A uno solo','+'+nd.hv.uno+' sotto la sua finestra']]);
  return '<div class="opts'+(none?' c3':'')+'">'+O.map(o=>btn(o[1]+'<small>'+o[2]+'</small>',A,'opt'+((D.hm||(none?'':null))===o[0]?' on':''),' data-f="hm" data-v="'+o[0]+'"')).join('')+'</div>'+(D.hm==='uno'?grid(nd.killT,'ht',D.ht,A):'')+mut('Chi arriva a **100** di Paranoia diventa un lupo.');
 }
-function twinBox(a){
+function twinBox(a,D,nd,wolf){
  if(a.own!=='Gemelli')return '';
- return msg(a.twinDead?'*Il tuo gemello non è più tra voi.*':'Il tuo gemello è **'+a.twin+'**. Se la Paranoia lo divora diventa un lupo, e tu non lo saprai. Se alla fine siete vivi tutti e due, vincete insieme.')+
-  (a.inbox||[]).map(t=>'<div class="msg tele">'+esc(a.twin)+' ti ha scritto: <i>«'+esc(t)+'»</i></div>').join('');
+ if(a.twinDead)return msg('*Il tuo gemello non è più tra voi.*');
+ return msg('Il tuo gemello è **'+a.twin+'**. '+(wolf?'Non sa che ora sei un lupo.':'Se la Paranoia lo divora diventa un lupo, e tu non lo saprai. Se alla fine siete vivi tutti e due, vincete insieme.')+(nd.on?' Per parlargli tocca **Gemelli** in alto.':''))+
+  (nd.on?'':(a.inbox||[]).map(t=>'<div class="msg tele">'+esc(a.twin)+' ti ha scritto: <i>«'+esc(t)+'»</i></div>').join('')+'<input id="tin" class="nm" maxlength="'+TELEMAX+'" placeholder="Messaggio per '+esc(a.twin)+' (facoltativo)" value="'+esc(D.tele||'')+'" autocomplete="off">');
 }
-const WHY_TX={porta:'**La tua porta è sbarrata.** Stanotte non puoi usare il tuo potere.',spent:'Hai già usato il tuo potere.',robbed:'**Qualcuno ti ha rubato il potere.** Domani notte torna tuo.',rest:'Stanotte riposi: il prossimo furto è **domani notte**.',empty:'Stanotte non c\'era niente da rubare.',late:'La prima notte non c\'è ancora niente da scoprire.',nodead:'Non ci sono morti da interrogare.',none:'Stanotte non hai nessuno da scegliere.',passive:'',sent:'Hai già mandato il tuo messaggio.',solo:''};
+const WHY_TX={porta:'**La tua porta è sbarrata.** Stanotte non puoi usare il tuo potere.',spent:'Hai già usato il tuo potere.',robbed:'**Qualcuno ti ha rubato il potere.** Domani notte torna tuo.',rest:'Stanotte riposi: il prossimo furto è **domani notte**.',empty:'Stanotte non c\'era niente da rubare.',late:'La prima notte non c\'è ancora niente da scoprire.',nodead:'Non ci sono morti da interrogare.',none:'Stanotte non hai nessuno da scegliere.',passive:'',twin:''};
 function nightView(nd,p,D,A,ns){
  const a=nd.ab, C=CHARS[a.c]; let t,b='',ok=true;
  if(p.cor==='eretico'&&!nd.barred){
@@ -1834,7 +1841,7 @@ function nightView(nd,p,D,A,ns){
   return {t:'Chi converti?',b:b,ok:D.conv!=null};
  }
  const sus=()=>{ ok=D.sus!=null; return '<div class="q">Di chi sospetti?</div>'+grid(nd.susT,'sus',D.sus,A); };
- b=twinBox(a);
+ b=twinBox(a,D,nd,p.imp);
  if(p.imp){
   if(nd.barred)return {t:'Porta sbarrata',b:b+msg('**Il Fabbro ti ha chiuso dentro.** Stanotte non puoi attaccare.')+sus(),ok:ok};
   const hOk=D.hm==='tutti'||(D.hm==='uno'&&D.ht!=null), say=nd.kv.map(x=>x.by+' vuole **'+x.t+'**').concat(nd.howls);
@@ -1850,7 +1857,6 @@ function nightView(nd,p,D,A,ns){
  if(a.memo.length)b+='<div class="memo"><div class="eb">Quello che sai</div>'+a.memo.map(m=>md('Notte '+m.day+': '+m.t)).join('')+'</div>';
  if(a.hyp)b+=mut(a.hyp.length?'Già incantati e vivi: **'+a.hyp.join(', ')+'**.':'Non hai ancora incantato nessuno.');
  if(!a.avail){ if(WHY_TX[a.why])b+=msg(WHY_TX[a.why]); if(nd.sus)b+=sus(); }
- else if(a.kind==='twin'){ b+='<input id="tin" class="nm" maxlength="'+TELEMAX+'" placeholder="Messaggio per '+esc(a.twin)+' (facoltativo)" value="'+esc(D.tele||'')+'" autocomplete="off">'+mut('Lo leggerà la notte dopo. Puoi mandarne uno solo in tutta la partita.'); }
  else if(a.kind==='free')b+=grid([],'ab',D.ab==null?null:D.ab,A,[[null,'Non stanotte'],[-2,'Canta']]);
  else { if(a.nurseLast)b+=mut('Ieri hai protetto '+a.nurseLast+': stanotte no.'); b+=grid(a.T,'ab',D.ab==null?null:D.ab,A,[[null,'Nessuno']],p.i); }
  return {t:t,b:b,ok:ok};
@@ -1865,25 +1871,26 @@ function outView(x,p){
  return x?'<div class="out '+(x.y?'y':'n')+'">'+md(x.t)+'</div>'+mut('Lo sai solo tu. Lo ritroverai qui ogni notte.'):'<div class="out">'+md(p.imp?'La scelta è fatta. Torna a letto e russa forte.':'Fatto. Ora prova a dormire.')+'</div>';
 }
 
-/* ---------- la chat dei lupi: una finestra sopra il gioco ----------
+/* ---------- le chat segrete (lupi, e Gemelli online): una finestra sopra il gioco ----------
    Online è sempre aperta; sul telefono unico ogni lupo lascia biglietti agli altri nel suo turno di notte. */
-const TC={open:false,seen:{}};
-function tcSrc(){
- if(U.scr==='og')return ONL.tc();
+const TC={open:false,seen:{},ch:'b'};
+function tcSrc(ch){
+ if(U.scr==='og')return ONL.tc(ch||TC.ch);
+ if((ch||TC.ch)==='g')return null;
  if(U.scr!=='game'||!G||G.phase!=='night'||!U.open||G.night.k>=G.night.ord.length)return null;
  const i=G.night.ord[G.night.k]; if(!G.pl[i].imp||impOf().length<2)return null;
  return {key:'off:'+i,title:'I biglietti del branco',sub:'Li leggono i prossimi lupi che prendono il telefono.',
   list:(G.notes||[]).map(x=>({name:nm(x.i),t:x.t,mine:x.i===i})),send:t=>{ (G.notes=G.notes||[]).push({i:i,t:t}); save(); tcDraw(); }};
 }
-function tcBtn(){ const s=tcSrc(); if(!s)return ''; const n=s.list.length-(TC.seen[s.key]||0); return btn('Branco'+(n>0&&!TC.open?' <i class="tcn">'+n+'</i>':''),'tc_open','sm wolfb'); }
+function tcBtn(){ return [['b','Branco','wolfb'],['g','Gemelli','twinb']].map(c=>{ const s=tcSrc(c[0]); if(!s)return ''; const n=s.list.length-(TC.seen[s.key]||0); return btn(c[1]+(n>0&&!(TC.open&&TC.ch===c[0])?' <i class="tcn">'+n+'</i>':''),'tc_open','sm '+c[2],' data-v="'+c[0]+'"'); }).join(''); }
 function tcClose(){ TC.open=false; const e=$('#tchat'); if(e)e.remove(); render(); }
 function tcDraw(){
  const s=tcSrc(); let e=$('#tchat');
  if(!TC.open||!s){ if(e)e.remove(); TC.open=false; return; }
  if(!e){ e=document.createElement('div'); e.id='tchat';
-  e.innerHTML='<div class="tcw" role="dialog" aria-label="Chat dei lupi"><div class="tch"><div><b></b><span></span></div><button type="button" class="b sm" data-tc="x" aria-label="Chiudi">✕</button></div><div class="tcl"></div><div class="tcf"><input id="tci" class="nm" maxlength="'+TCMAX+'" placeholder="Scrivi al branco…" autocomplete="off"><button type="button" class="b sm" data-tc="send">Invia</button></div></div>';
+  e.innerHTML='<div class="tcw" role="dialog" aria-label="Chat segreta"><div class="tch"><div><b></b><span></span></div><button type="button" class="b sm" data-tc="x" aria-label="Chiudi">✕</button></div><div class="tcl"></div><div class="tcf"><input id="tci" class="nm" maxlength="'+TCMAX+'" placeholder="Scrivi…" autocomplete="off"><button type="button" class="b sm" data-tc="send">Invia</button></div></div>';
   document.body.appendChild(e); TC.drawn=false; }
- e.querySelector('.tch b').textContent=s.title; e.querySelector('.tch span').textContent=s.sub;
+ e.classList.toggle('gem',TC.ch==='g'); e.querySelector('#tci').placeholder=s.ph||'Scrivi al branco…'; e.querySelector('.tch b').textContent=s.title; e.querySelector('.tch span').textContent=s.sub;
  const bx=e.querySelector('.tcl'), end=bx.scrollHeight-bx.scrollTop-bx.clientHeight<40;
  bx.innerHTML=s.list.length?s.list.map(m=>'<div class="tcm'+(m.mine?' me':'')+'"><b>'+esc(m.mine?m.name+' (tu)':m.name)+'</b><span>'+esc(m.t)+'</span></div>').join(''):'<div class="tce">Nessun messaggio.</div>';
  if(end||!TC.drawn)bx.scrollTop=bx.scrollHeight; TC.drawn=true; TC.seen[s.key]=s.list.length;
@@ -2258,7 +2265,7 @@ function act(d){
  if(a==='help'){ U.help=v; return; } if(a==='help_x'){ U.help=null; return; }
  if(a==='mus'){ MUS.cycle(); return; }
  if(a==='gh_open'){ U.gh=true; U.ghMsg=''; ONL.O.err=''; return; } if(a==='gh_x'){ U.gh=false; return; } if(a==='gh_t'){ U.ghT=+v; U.ghMsg=''; return; }
- if(a==='tc_open'){ TC.open=true; TC.drawn=false; return; }
+ if(a==='tc_open'){ TC.ch=v==='g'?'g':'b'; TC.open=true; TC.drawn=false; return; }
  if(a==='new'){ U.set=U.set||{n:6,names:[],imp:sugImp(6),vote:'segreto',timer:180,cor:'caso'}; U.scr='setup'; return; }
  if(a==='resume'){ const s=loadSave(); if(s){ G=s; if(G.phase==='duel'&&G.duel.st==='judge')G.duel.st='rules'; goG(); resetTimer(); } return; }
  if(a==='chars'||a==='rules'){ U.back=U.scr; U.scr=a; U.pg=0; return; }
@@ -2623,7 +2630,10 @@ const ONL=(function(){
  }
  return {O,act,screen,boot,sess,setD(k,v){ O.d[k]=v; },
   /* la chat dei lupi: la lista arriva dal server solo a loro */
-  tc(){ const G=g(), m=me(); if(!G||!m||!m.imp||!G.tchat||G.phase==='end'||G.winner||!(m.mates.length||G.tchat.length))return null;
+  tc(ch){ const G=g(), m=me();
+   if(ch==='g'){ if(!G||!m||!G.gem||G.phase==='end'||G.winner||!(G.gem.ok||G.gchat.length))return null;
+    return {key:'gem:'+G.mid,title:'Tu e '+G.gem.name,ph:'Scrivi a '+G.gem.name+'…',sub:G.gem.ok?'La vedete solo voi due, di giorno e di notte.':'Uno di voi è morto: si può solo leggere.',list:G.gchat,send:t=>{ if(G.gem.ok)send({a:'gchat',t:t}); }}; }
+   if(!G||!m||!m.imp||!G.tchat||G.phase==='end'||G.winner||!(m.mates.length||G.tchat.length))return null;
    return {key:'on:'+G.mid,title:'Il branco',sub:m.alive?'La vedete solo voi lupi, di giorno e di notte.':'Sei morto: puoi solo leggere.',list:G.tchat,send:t=>{ if(m.alive)send({a:'tchat',t:t}); }}; },
   voices(){ const G=g(); return G?G.voices.map(t=>({t:t})):[]; }, mid(){ const G=g(); return G?G.mid:''; },
   showVoices(){ const G=g(); return !!(G&&['dawn','day','verdict','vote','night'].includes(G.phase)&&!G.lwMe); },

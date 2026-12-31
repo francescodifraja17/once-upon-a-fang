@@ -34,7 +34,7 @@ const CHARS={
  Cantastorie:{g:'m',d:'Conosce tutte le ballate sui lupi. Alcune non sono inventate.',
   ab:'La ballata dei lupi',ad:'Una volta per partita scopre quanti lupi sono ancora vivi, ma non chi sono.',kind:'free',once:1,fn:'Indagine'},
  Gemelli:{g:'p',d:'Fratello e sorella. Finiscono le frasi l\'uno dell\'altra, e a volte anche le liti.',
-  ab:'Legame di sangue',ad:'Sono due giocatori e sanno l\'uno dell\'altra. Se alla fine sono vivi entrambi, vincono insieme, chiunque vinca. Una volta per partita ognuno può mandare all\'altro un messaggio segreto.',kind:'twin',fn:'Legame'},
+  ab:'Legame di sangue',ad:'Sono due giocatori e sanno l\'uno dell\'altra. Se alla fine sono vivi entrambi, vincono insieme, chiunque vinca. Possono parlarsi in segreto ogni notte (online sempre).',kind:'twin',fn:'Legame'},
  Ladro:{g:'m',d:'Entra dalle finestre e saluta sempre prima di uscire.',
   ab:'Mani leste',ad:'Una notte sì e una no ruba un potere a caso a un altro giocatore e lo usa subito, anche se quello l\'aveva già finito. Il derubato, per quella notte, resta senza.',kind:'passive',fn:'Furto'},
  Pifferaio:{g:'m',d:'È arrivato con la fiera e non se n\'è più andato. La sua musica resta in testa.',
@@ -165,18 +165,20 @@ function abWhy(i){
  if(c==='Ladro')return barred(i)?'porta':theftNight()?'empty':'rest';
  if(C.kind==='passive')return 'passive';
  if(barred(i))return 'porta';
- if(C.kind==='twin'){ const t=twinOf(i); return p.used.tele?'sent':t>=0&&G.pl[t].alive?'':'solo'; }
+ if(C.kind==='twin')return 'twin';
  if(c===p.c&&spent(i))return 'spent';
  if(c===p.c&&robbedBy(i)>=0)return 'robbed';
  if(C.kind!=='free'&&!abTargets(i,c).length)return C.late&&!G.vis?'late':c==='Medium'?'nodead':'none';
  return '';
 }
 const abAvail=i=>!abWhy(i);
+/* i Gemelli si parlano finché sono vivi tutti e due, anche se uno è diventato lupo o ha la porta sbarrata */
+const twinTalk=i=>{ if(G.pl[i].c!=='Gemelli'||!G.pl[i].alive)return false; const t=twinOf(i); return t>=0&&G.pl[t].alive; };
 /* tutto quello che serve per mostrare il passo del potere, uguale sul telefono unico e online */
 function abInfo(i){
  const p=G.pl[i], c=roleOf(i), why=abWhy(i), P=x=>({i:x,name:nm(x)}), l=p.c==='Ladro'?lootOf(i):null;
  const o={c:c,own:p.c,kind:CHARS[c].kind,avail:!why,why:why,T:why||p.imp?[]:abTargets(i,c).map(P),memo:p.memo.slice(-6)};
- if(p.c==='Gemelli'){ const t=twinOf(i); o.twin=t>=0?nm(t):null; o.twinDead=t<0||!G.pl[t].alive; o.inbox=G.tele.filter(m=>m.to===i&&m.day<G.day).map(m=>m.t); }
+ if(p.c==='Gemelli'){ const t=twinOf(i); o.twin=t>=0?nm(t):null; o.twinDead=t<0||!G.pl[t].alive; o.talk=twinTalk(i); o.inbox=G.tele.filter(m=>m.to===i&&!m.read).map(m=>m.t); }
  if(p.c==='Pifferaio')o.hyp=alive().filter(x=>x!==i&&G.pl[x].hyp).map(nm);
  if(l)o.loot={ok:true};
  if(c==='Guaritrice'&&G.nurseLast[i]!=null&&G.pl[G.nurseLast[i]].alive)o.nurseLast=nm(G.nurseLast[i]);
@@ -210,16 +212,17 @@ function nightAct(i,ch){
  if(p.cor==='eretico'&&!barred(i)&&(conv==null||convTargets(i).indexOf(conv)<0))return false;
  const c=roleOf(i), C=CHARS[c];
  if(ch.ab){
-  if(!abAvail(i)||C.kind==='twin')return false;
+  if(!abAvail(i))return false;
   if(C.kind==='free')ab={t:null,c:c};
   else { const t=+ch.ab.t; if(abTargets(i,c).indexOf(t)<0)return false; ab={t:t,c:c}; }
  }
- if(ch.tele!=null&&String(ch.tele).trim()){ if(p.c!=='Gemelli'||!abAvail(i))return false; tele=String(ch.tele).replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,TELEMAX); }
+ if(ch.tele!=null&&String(ch.tele).trim()){ if(!twinTalk(i))return false; tele=String(ch.tele).replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,TELEMAX); }
  /* da qui in poi si scrive: tutto è già stato controllato */
  if(p.imp&&!barred(i)){ if(kill!=null)N.kv[i]=kill; if(howl)N.hv[i]={m:howl.m,t:howl.m==='uno'?+howl.t:null}; }
  if(p.cor==='eretico'&&!barred(i))N.cv[i]=conv;
  if(ch.sus!=null&&needSus(i)&&susTargets(i).indexOf(+ch.sus)>=0)N.sus[i]=+ch.sus;
- if(tele){ G.tele.push({from:i,to:twinOf(i),t:tele,day:G.day}); p.used.tele=1; }
+ if(p.c==='Gemelli')G.tele.forEach(m=>{ if(m.to===i)m.read=1; });
+ if(tele)G.tele.push({from:i,to:twinOf(i),t:tele,day:G.day});
  N.ab[i]=ab;
  N.out[i]=ab?discover(i,ab):null;
  return true;
