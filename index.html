@@ -266,6 +266,8 @@ body.gdrk #app{filter:brightness(.05) contrast(2)}
 .cover:focus{outline:none}.cover:focus-visible .cvg{text-decoration:underline;text-underline-offset:.3em}
 @media (min-aspect-ratio:3/4){.cst{width:56.25cqh;-webkit-mask:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);mask:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent)}.cover .logo{font-size:min(8cqw,15cqh)}.cover .logo>span{display:inline-block}.cvt{top:7cqh}}
 @media (prefers-reduced-motion:reduce){.cover *{animation:none!important}}
+/* schermi tozzi (tablet): titolo più piccolo, per non coprire il muso */
+@media (min-aspect-ratio:3/5) and (max-aspect-ratio:3/4){.cover .logo{font-size:min(11cqw,9cqh)}.cvt{top:5cqh}.cover .logo>span{display:inline-block}}
 </style>
 </head>
 <body>
@@ -274,7 +276,7 @@ body.gdrk #app{filter:brightness(.05) contrast(2)}
 <script>if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)&&!/claude|localhost/.test(location.hostname))addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});</script>
 <script>
 'use strict';
-const BUILD='b59d97d515';
+const BUILD='9244977e90';
 /* ===== ONCE UPON A FANG — regole e motore della partita (nessun accesso al DOM: si prova anche da node) ===== */
 
 const MINP=4, MAXP=20, TELEMAX=40, TCMAX=120;
@@ -2496,7 +2498,9 @@ const ONL=(function(){
     if(g&&g.phase==='dawn'&&prev!=='dawn'&&g.dawn&&g.dawn.length)GL.kill(g.dawn[0].name,'k'+g.mid+':'+g.day);
     softRender(); });
    O.s.on('kicked',d=>{ setSess(null); O.v=null; O.err=d&&d.msg||'Sei fuori dalla stanza.'; U.scr='online'; render(); });
-   O.s.on('connect_error',()=>{ O.err='Il server non risponde. Riprovo…'; render(); });
+   /* certe reti bloccano i WebSocket: dopo il primo errore si parte dalle richieste normali, che passano ovunque */
+   let bad=0; O.s.on('connect_error',()=>{ bad++; if(O.s.io&&O.s.io.opts)O.s.io.opts.transports=['polling','websocket']; if(bad>1){ O.err='Il server non risponde. Riprovo…'; render(); } });
+   O.s.on('connect',()=>{ bad=0; });
   });
  }
  /* il gioco sul telefono è più vecchio di quello sul server: si ricarica da solo, una volta, mai durante una partita */
