@@ -276,7 +276,7 @@ body.gdrk #app{filter:brightness(.05) contrast(2)}
 <script>if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)&&!/claude|localhost/.test(location.hostname))addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});</script>
 <script>
 'use strict';
-const BUILD='9244977e90';
+const BUILD='38d340627b';
 /* ===== ONCE UPON A FANG — regole e motore della partita (nessun accesso al DOM: si prova anche da node) ===== */
 
 const MINP=4, MAXP=20, TELEMAX=40, TCMAX=120;
@@ -2478,7 +2478,8 @@ const ONL=(function(){
   if(O.s){ if(O.conn)then&&then(); else O.pend=then; return; }
   loadIo(O.srv,()=>{
    O.s=io(O.srv,{transports:['websocket','polling'],reconnection:true,reconnectionDelay:800});
-   O.s.on('connect',()=>{ O.conn=true; O.err=''; const k=sess(); if(k&&k.code&&k.token&&O.on)O.s.emit('resume',{code:k.code,token:k.token},r=>{ if(!r.ok){ setSess(null); O.err=r.err; O.v=null; U.scr='online'; } render(); });
+   let bad=0;
+   O.s.on('connect',()=>{ bad=0; O.conn=true; O.err=''; const k=sess(); if(k&&k.code&&k.token&&O.on)O.s.emit('resume',{code:k.code,token:k.token},r=>{ if(!r.ok){ setSess(null); O.err=r.err; O.v=null; U.scr='online'; } render(); });
     const f=O.pend||then; O.pend=null; if(f)f(); render(); });
    O.s.on('disconnect',()=>{ O.conn=false; render(); });
    O.s.on('hello',d=>{ O.build=d&&d.build; updCheck(); });
@@ -2499,8 +2500,7 @@ const ONL=(function(){
     softRender(); });
    O.s.on('kicked',d=>{ setSess(null); O.v=null; O.err=d&&d.msg||'Sei fuori dalla stanza.'; U.scr='online'; render(); });
    /* certe reti bloccano i WebSocket: dopo il primo errore si parte dalle richieste normali, che passano ovunque */
-   let bad=0; O.s.on('connect_error',()=>{ bad++; if(O.s.io&&O.s.io.opts)O.s.io.opts.transports=['polling','websocket']; if(bad>1){ O.err='Il server non risponde. Riprovo…'; render(); } });
-   O.s.on('connect',()=>{ bad=0; });
+   O.s.on('connect_error',()=>{ bad++; if(O.s.io&&O.s.io.opts)O.s.io.opts.transports=['polling','websocket']; if(bad>1){ O.err='Il server non risponde. Riprovo…'; render(); } });
   });
  }
  /* il gioco sul telefono è più vecchio di quello sul server: si ricarica da solo, una volta, mai durante una partita */
