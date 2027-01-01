@@ -74,6 +74,7 @@ function fearAvg(){ const a=innAlive(); return a.length?Math.round(a.reduce((s,x
 
 /* ---- stato ---- */
 let G=null;
+const MAXL=3; /* le vite di ognuno: da 1 a 3, si scelgono prima della partita */
 const rnd=n=>Math.floor(Math.random()*n);
 const shuffle=a=>{ for(let i=a.length-1;i>0;i--){ const j=rnd(i+1); const t=a[i]; a[i]=a[j]; a[j]=t; } return a; };
 const pick=a=>a[rnd(a.length)];
@@ -98,9 +99,10 @@ function newMatch(names,nImp,opt){
  if(n>=5&&(cm==='sempre'||(cm==='caso'&&Math.random()<.6))){ const L=chars.map((c,i)=>i).filter(i=>i&&chars[i]!=='Gemelli'&&!CHARS[chars[i]].solo); if(L.length)chars[pick(L)]=corName(pick(COR_KEYS)); }
  for(let i=0;i<nImp;i++)chars.push('Lupo');
  shuffle(chars);
+ const lives=Math.max(1,Math.min(MAXL,opt.lives|0));
  G={v:1,day:0,phase:'deal',k:0,
-  pl:names.map((nm,i)=>({name:nm,c:chars[i],imp:chars[i]==='Lupo',alive:true,out:null,used:{},self:0,cor:CORR[chars[i].toLowerCase()]?chars[i].toLowerCase():null,conv:false,hyp:false,fear:FEAR.start,mor:null,seen:[],memo:[]})),
-  vote:opt.vote||'segreto',timer:opt.timer==null?180:opt.timer,cor:opt.cor||'caso',
+  pl:names.map((nm,i)=>({name:nm,c:chars[i],imp:chars[i]==='Lupo',alive:true,lives:lives,out:null,used:{},self:0,cor:CORR[chars[i].toLowerCase()]?chars[i].toLowerCase():null,conv:false,hyp:false,fear:FEAR.start,mor:null,seen:[],memo:[]})),
+  vote:opt.vote||'segreto',timer:opt.timer==null?180:opt.timer,cor:opt.cor||'caso',lives:lives,bonus:!!opt.bonus,
   night:null,last:null,winner:null,nurseLast:{},fx:[],vis:null,voices:[],hist:[],tele:[],pkq:{},pkjs:{},mid:Math.random().toString(36).slice(2,8),nImp0:nImp,duel:null};
  return G;
 }
@@ -259,17 +261,32 @@ function killChoice(){
  const ks=Object.keys(c); if(!ks.length)return -1;
  const mx=Math.max(...ks.map(k=>c[k])); return +pick(ks.filter(k=>c[k]===mx));
 }
-/* qualcuno muore; se era il Cacciatore (o il Ladro con il suo fucile) si porta via il bersaglio. Rende i morti in ordine */
+/* chi ha più di una vita ne perde una e resta in gioco (finisce in G.hurt). Chi è all'ultima muore; se era il Cacciatore (o il Ladro con il suo fucile) si porta via il bersaglio. Rende i morti in ordine */
 function die(x,how){
  const p=G.pl[x], L=[x]; if(!p.alive)return [];
- p.alive=false; p.out={how:how,day:G.day};
+ if(p.lives>1){ p.lives--; (G.hurt=G.hurt||[]).push(x); return []; }
+ p.lives=0; p.alive=false; p.out={how:how,day:G.day};
  const y=p.prey&&p.prey.day===G.day?p.prey.t:-1;
  return y>=0&&G.pl[y].alive?L.concat(die(y,'colpo')):L;
 }
+/* la vita bonus, una volta a testa: chi muore torna con un personaggio che in questa partita non c'è, e riparte da zero.
+   Chi è un lupo resta un lupo: se cambiasse squadra conoscerebbe il branco. Rende chi è tornato */
+function rebirth(L){
+ if(!G.bonus||G.winner)return [];
+ return L.filter(x=>{ const p=G.pl[x]; if(p.alive||p.bon)return false;
+  p.bon=1; p.reb=G.day; p.alive=true; p.lives=1; p.out=null; p.fear=FEAR.start; p.prey=null; p.loot=null; p.conv=false; p.hyp=false;
+  if(!p.imp){
+   const no=['Gemelli','Pifferaio'], ok=CHAR_ORDER.filter(c=>no.indexOf(c)<0), F=ok.filter(c=>!G.pl.some(q=>q.c===c||q.was===c));
+   p.was=p.c; p.c=pick(F.length?F:ok.filter(c=>c!==p.was)); p.cor=null; p.used={}; p.self=0; p.seen=[]; p.memo=[]; delete G.nurseLast[x];
+  }
+  return true; });
+}
+const rebH=x=>'✨ '+nm(x)+' torna in gioco con la vita bonus: '+(G.pl[x].imp?'è ancora un lupo':'ora è '+G.pl[x].c)+'.';
+const livesTx=n=>n===1?'resta una vita':'restano '+n+' vite';
 /* fine della notte. Ordine: protezioni, attacco, Cacciatore, incanti e conversioni, effetti per il giorno e la notte dopo, furti */
 function nightResolve(){
  const N=G.night, P=G.pl, A=N.ord.filter(i=>N.ab[i]), by=c=>A.filter(i=>N.ab[i].c===c), T=i=>N.ab[i].t;
- const H=histDay().n, prot={}; let swap=-1, saved='', deads=[];
+ const H=histDay().n, prot={}; let swap=-1, saved='', deads=[]; G.hurt=[];
  const nl={}; by('Guaritrice').forEach(i=>{ prot[T(i)]=1; nl[i]=T(i); if(T(i)===i)P[i].self++; }); G.nurseLast=nl;
  by('Cacciatore').forEach(i=>{ P[i].prey={t:T(i),day:G.day}; });
  const k0=killChoice(); let k=k0;
@@ -316,13 +333,15 @@ function nightResolve(){
  G.tele.filter(m=>m.day===G.day).forEach(m=>H.push(who(m.from)+' ha scritto al gemello: «'+m.t+'».'));
  if(swap>=0)H.push('I lupi hanno attaccato '+nm(swap)+', ma al suo posto c\'era '+nm(k)+'.');
  if(k<0)H.push('I lupi non hanno attaccato nessuno.');
- else H.push(saved?'I lupi hanno attaccato '+nm(k)+' senza riuscirci ('+saved+').':'☠ I lupi hanno sbranato '+nm(k)+'.');
+ else H.push(saved?'I lupi hanno attaccato '+nm(k)+' senza riuscirci ('+saved+').':!deads.length?'🩸 I lupi hanno ferito '+nm(k)+': '+livesTx(P[k].lives)+'.':'☠ I lupi hanno sbranato '+nm(k)+'.');
  deads.slice(1).forEach(x=>H.push('☠ Il fucile di chi moriva ha colpito '+nm(x)+'.'));
+ if(deads.length)G.hurt.forEach(x=>H.push('🩸 Il fucile di chi moriva ha ferito '+nm(x)+': '+livesTx(P[x].lives)+'.'));
  ['calma','spavento'].forEach(k=>{ const e=N.eco[k]; if(e)H.push('Il fantasma di '+nm(e.by)+(k==='calma'?' ha calmato ':' ha spaventato ')+nm(e.t)+'.'); });
  /* a 100 di Paranoia si diventa un lupo */
  const turned=alive().filter(x=>!P[x].imp&&P[x].fear>=FEAR.max);
  turned.forEach(x=>{ H.push('🐺 '+who(x)+' ha ceduto alla Paranoia: ora è un lupo.'); P[x].imp=true; P[x].cor=null; P[x].conv=false; P[x].mor=G.day; });
- G.last={deads:deads,howl:hk.length>alone.length?1:0,win:alone.length?1:0,turned:turned.length}; G.night=null;
+ const reb=rebirth(deads); reb.forEach(x=>H.push(rebH(x))); deads=deads.filter(x=>reb.indexOf(x)<0);
+ G.last={deads:deads,reb:reb,hurt:G.hurt,howl:hk.length>alone.length?1:0,win:alone.length?1:0,turned:turned.length}; G.night=null;
  return G.last;
 }
 
@@ -346,16 +365,20 @@ function voteTally(){
 }
 function voteApply(res){
  if(res.kind==='out'&&safeToday()===res.out){ res.kind='saved'; res.saved=res.out; res.out=-1; }
+ /* con più vite, chi perde il voto o il duello resta in gioco finché non finisce l'ultima */
+ G.hurt=[]; if(res.kind==='out'){ res.outs=die(res.out,res.duel?'duello':'voto'); if(!res.outs.length)res.kind='hurt'; res.hurt=G.hurt; }
  const H=histDay().d, V=G.vt;
  if(!res.duel&&res.kind!=='left'){
   if(V&&V.blk>=0)H.push(who(V.blk)+' aveva bevuto troppo e non ha votato.');
   if(V&&Object.keys(V.v).length)Object.keys(V.v).forEach(i=>H.push(who(+i)+' ha votato '+(V.v[i]<0?'nessuno':nm(V.v[i]))+'.')); else H.push('Voto a voce.');
  }
- H.push(res.kind==='out'?(res.duel?'⚖ '+who(res.out)+' ha perso il duello ed esce.':'⚖ Il villaggio ha eliminato '+who(res.out)+'.'):res.kind==='saved'?nm(res.saved)+' doveva uscire, ma aveva la grazia del Borgomastro.':res.kind==='tie'?'Pareggio tra '+nmList(res.tie)+': duello.':res.kind==='left'?nm(res.who)+' ha lasciato la partita: duello annullato.':'Non è uscito nessuno.');
+ H.push(res.kind==='out'?(res.duel?'⚖ '+who(res.out)+' ha perso il duello ed esce.':'⚖ Il villaggio ha eliminato '+who(res.out)+'.'):res.kind==='hurt'?'🩸 '+who(res.out)+(res.duel?' ha perso il duello':' ha perso il voto')+' e una vita: '+livesTx(G.pl[res.out].lives)+'.':res.kind==='saved'?nm(res.saved)+' doveva uscire, ma aveva la grazia del Borgomastro.':res.kind==='tie'?'Pareggio tra '+nmList(res.tie)+': duello.':res.kind==='left'?nm(res.who)+' ha lasciato la partita: duello annullato.':'Non è uscito nessuno.');
  if(res.kind==='out'){
-  res.outs=die(res.out,res.duel?'duello':'voto');
   res.outs.slice(1).forEach(x=>H.push('☠ Il fucile di chi moriva ha colpito '+nm(x)+'.'));
+  res.hurt.forEach(x=>H.push('🩸 Il fucile di chi moriva ha ferito '+nm(x)+': '+livesTx(G.pl[x].lives)+'.'));
   if(G.pl[res.out].cor==='giullare')G.winner='giu';
+  res.reb=rebirth(res.outs); res.reb.forEach(x=>H.push(rebH(x))); res.outs=res.outs.filter(x=>res.reb.indexOf(x)<0);
+  if(res.reb.indexOf(res.out)>=0)res.kind='reb';
  }
  G.vres=res;
 }
@@ -377,7 +400,7 @@ function winList(){
 }
 function endInfo(){
  const L=winList();
- return {winner:G.winner,pl:G.pl.map((p,i)=>({name:p.name,c:p.c,imp:p.imp,cor:p.cor,conv:p.conv,hyp:p.hyp,mor:p.mor,alive:p.alive,out:p.out,won:L[i]})),
+ return {winner:G.winner,pl:G.pl.map((p,i)=>({name:p.name,c:p.c,imp:p.imp,cor:p.cor,conv:p.conv,hyp:p.hyp,was:p.was||null,mor:p.mor,alive:p.alive,out:p.out,won:L[i]})),
   hist:G.hist,voices:G.voices.map(x=>({t:x.t,day:x.day,name:nm(x.i)}))};
 }
 const who=i=>{ const p=G.pl[i]; return p.name+' ('+(p.imp?'Lupo':p.c)+')'; };

@@ -25,7 +25,7 @@ function createRoom(name){
  name=cleanName(name); if(!name)fail('Scrivi un nome.');
  const code=newCode(), tok=newToken(), id=newId();
  const room={code,created:Date.now(),last:Date.now(),state:'lobby',hostId:id,players:[],
-  settings:{imp:1,cor:'caso',vote:'segreto',timer:180,sec:30},auto:true,G:null,map:{},closed:false};
+  settings:{imp:1,cor:'caso',vote:'segreto',timer:180,sec:30,lives:1,bonus:'no'},auto:true,G:null,map:{},closed:false};
  room.players.push({id,name,tok:sha(tok),ready:false,conn:false,sid:null,seen:Date.now(),left:false});
  rooms.set(code,room); touch(room);
  return {room,id,token:tok};
@@ -98,6 +98,8 @@ function setSettings(room,s){
  if(['segreto','a voce'].includes(s.vote))S.vote=s.vote;
  if([0,120,180,300].includes(+s.timer))S.timer=+s.timer;
  if([20,30,60].includes(+s.sec))S.sec=+s.sec;
+ if([1,2,3].includes(+s.lives))S.lives=+s.lives;
+ if(['no','si'].includes(s.bonus))S.bonus=s.bonus;
  S.imp=Math.max(R.minImp(n),Math.min(S.imp,R.maxImp(Math.max(MINN,n))));
  touch(room);
 }
@@ -108,7 +110,7 @@ function start(room){
  const nr=A.filter(p=>!p.ready&&p.id!==room.hostId);
  if(nr.length)fail('Non sono ancora pronti: '+nr.map(p=>p.name).join(', ')+'.');
  const S=room.settings, imp=Math.max(R.minImp(A.length),Math.min(S.imp,R.maxImp(A.length)));
- room.G=withG(null,()=>{ R.newMatch(A.map(p=>p.name),imp,{vote:S.vote,timer:S.timer,cor:S.cor}); return R.__get(); });
+ room.G=withG(null,()=>{ R.newMatch(A.map(p=>p.name),imp,{vote:S.vote,timer:S.timer,cor:S.cor,lives:S.lives,bonus:S.bonus==='si'}); return R.__get(); });
  room.map={}; A.forEach((p,i)=>{ room.map[p.id]=i; });
  const G=room.G; G.rd={}; G.lwP=[]; G.dl=null;
  room.state='game'; settle(room); touch(room);
@@ -269,7 +271,7 @@ function gameAct(room,i,host,a,m){
 }
 const canTalk=(room,L)=>(L||[]).filter(x=>absent(room,x)===1);
 function endNight(){ const G=R.__get(), L=R.nightResolve(); R.winCheck(); G.phase='dawn'; G.lwP=canTalk(roomOf(G),L.deads); }
-function afterVote(res){ const G=R.__get(); R.voteApply(res); if(res.kind==='out')R.winCheck(); G.phase='verdict'; G.lwP=G.winner==='giu'?[]:canTalk(roomOf(G),res.outs); }
+function afterVote(res){ const G=R.__get(); R.voteApply(res); if(res.kind==='out'||res.kind==='reb')R.winCheck(); G.phase='verdict'; G.lwP=G.winner==='giu'?[]:canTalk(roomOf(G),res.outs); }
 const roomOf=G=>[...rooms.values()].find(r=>r.G===G);
 function backToLobby(room){
  room.state='lobby'; room.G=null; room.map={}; room.players.forEach(p=>{ p.ready=false; });
@@ -280,6 +282,7 @@ const PRK={mir:{cd:30},nebbia:{cd:40},buio:{cd:45},nomi:{cd:30},js:{cd:20}};
 function absent(room,i){ const id=Object.keys(room.map).find(k=>room.map[k]===i); const p=pl(room,id); if(!p||p.left)return 2; return p.conn?1:0; }
 /* ---------- la vista di ciascun giocatore ---------- */
 const P=(G,i)=>({i,name:G.pl[i].name});
+const hurtV=(G,L)=>(L||[]).map(x=>({name:G.pl[x].name,n:G.pl[x].lives}));
 function view(room,id){
  const me=pl(room,id);
  const v={code:room.code,me:id,host:room.hostId===id,state:room.state,settings:room.settings,now:Date.now(),
@@ -299,8 +302,8 @@ function gameView(room,i){
  const G=R.__get(), ph=G.phase, p=G.pl[i], now=Date.now(), K=G.pk;
  const wine=ph==='day'?G.fx.find(e=>e.k==='vino'&&e.day===G.day&&G.pl[e.t].alive):null, lw=G.lwP||[];
  const g={phase:ph,day:G.day,mid:G.mid,winner:G.winner||null,safe:R.safeToday()>=0,wine:wine?G.pl[wine.t].name:'',
-  pl:G.pl.map(q=>({name:q.name,alive:q.alive})),voices:G.voices.map(x=>x.t),lw:lw.map(x=>G.pl[x].name),lwMe:lw.includes(i)};
- g.me={i,name:p.name,c:p.c,imp:p.imp,cor:p.cor,alive:p.alive,nImp:G.nImp0,mor:p.mor,fear:p.imp?null:p.fear};
+  lives:G.lives||1,pl:G.pl.map(q=>({name:q.name,alive:q.alive,lives:q.lives})),voices:G.voices.map(x=>x.t),lw:lw.map(x=>G.pl[x].name),lwMe:lw.includes(i)};
+ g.me={i,name:p.name,c:p.c,imp:p.imp,cor:p.cor,alive:p.alive,nImp:G.nImp0,mor:p.mor,reb:p.reb||0,fear:p.imp?null:p.fear};
  if(!p.alive&&!G.winner)g.amb=R.fearAvg();
  if(K)g.prk=K.q.filter(e=>e.to===i&&now-e.at<8000).map(e=>({id:e.id,k:e.k}));
  if(!p.alive&&!G.winner&&!['end','deal'].includes(ph))g.ghost={ok:ph!=='duel',cd:Math.max(0,((K&&K.cd[i])||0)-now),js:!!(K&&K.js[i]),
@@ -316,12 +319,12 @@ function gameView(room,i){
   g.duel={ids:D.ids.map(x=>P(G,x)),game:D.game,data:inD?D.data:null,rd:D.rd,st:D.st,rdy:D.rdy,sc:D.sc,fs:D.fs,er:D.er,vl:D.vl,pg:D.pg,cd:D.st==='play'?D.t0-now:0,inD:inD,done:inD&&(i in D.sc),
    again:D.again?D.again.map(x=>G.pl[x].name):null,res:D.res?{kind:D.res.kind,out:D.res.out!=null?D.res.out:null}:null}; }
  if(ph==='day'){ const L=R.alive().filter(x=>absent(room,x)===1), V=G.vr||{}; g.vr={me:!!V[i],n:L.filter(x=>V[x]).length,need:L.length}; }
- if(ph==='dawn'){ const L=G.last; g.dawn=L.deads.map(x=>P(G,x)); g.last={howl:L.howl,win:L.win,turned:L.turned}; }
+ if(ph==='dawn'){ const L=G.last; g.dawn=L.deads.map(x=>P(G,x)); g.last={reb:(L.reb||[]).map(x=>G.pl[x].name),hurt:hurtV(G,L.hurt),howl:L.howl,win:L.win,turned:L.turned}; }
  if(ph==='vote'){ const V=G.vt, inV=V.ord.includes(i);
   g.vt={voice:!!(V.voice||G.vote==='a voce'),mine:inV,done:inV&&V.v[i]!==undefined,waiting:V.ord.filter(x=>V.v[x]===undefined).length,opts:inV?R.voteOpts(i).map(x=>P(G,x)):[],
    alive:R.alive().map(x=>P(G,x)),any:Object.keys(V.v).length>0,blkMe:V.blk===i,blk:V.blk>=0?G.pl[V.blk].name:null}; }
  if(ph==='verdict'){ const r=G.vres, secret=!(G.vt&&G.vt.voice)&&G.vote!=='a voce';
-  g.vres={duel:!!r.duel,game:r.game||null,kind:r.kind,outs:(r.outs||[]).map(x=>G.pl[x].name),saved:r.saved!=null?G.pl[r.saved].name:null,who:r.who!=null?G.pl[r.who].name:null,tie:r.tie?r.tie.map(x=>G.pl[x].name).join(' e '):null,
+  g.vres={duel:!!r.duel,game:r.game||null,kind:r.kind,outs:(r.outs||[]).map(x=>G.pl[x].name),hurt:hurtV(G,r.hurt),reb:(r.reb||[]).map(x=>G.pl[x].name),saved:r.saved!=null?G.pl[r.saved].name:null,main:r.out>=0?G.pl[r.out].name:null,who:r.who!=null?G.pl[r.who].name:null,tie:r.tie?r.tie.map(x=>G.pl[x].name).join(' e '):null,
    c:secret?Object.keys(r.c||{}).map(k=>({name:+k<0?'Nessuno':G.pl[+k].name,n:r.c[k]})).sort((a,b)=>b.n-a.n):null}; }
  if(ph==='end')g.end=R.endInfo();
  return g;
