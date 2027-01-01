@@ -1,6 +1,6 @@
 /* Once Upon A Fang. La pagina del gioco resta salvata sul telefono, così si apre subito e anche senza rete
    (per giocare su un telefono solo). L'online passa sempre dal server. */
-const C='once-upon-a-fang-v26', WAIT=3000;
+const C='once-upon-a-fang-v27', WAIT=3000;
 self.addEventListener('install',e=>{ e.waitUntil(caches.open(C).then(c=>c.addAll(['/','/manifest.webmanifest','/icona-192.png','/icona-512.png'])).then(()=>self.skipWaiting())); });
 self.addEventListener('activate',e=>{ e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())); });
 self.addEventListener('fetch',e=>{

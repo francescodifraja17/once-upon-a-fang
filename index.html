@@ -285,7 +285,7 @@ body.gdrk #app{filter:brightness(.05) contrast(2)}
 <script>if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)&&!/claude|localhost/.test(location.hostname))addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});</script>
 <script>
 'use strict';
-const BUILD='a3f7c20e15';
+const BUILD='c81d5e4b72';
 /* ===== ONCE UPON A FANG — regole e motore della partita (nessun accesso al DOM: si prova anche da node) ===== */
 
 const MINP=4, MAXP=20, TELEMAX=40, TCMAX=120;
@@ -340,13 +340,13 @@ const STEALABLE=['Veggente','Guaritrice','Medium','Cacciatore','Fabbro','Contess
 
 /* ---- i jolly: ruoli con un obiettivo tutto loro, al massimo uno per partita. Per il Veggente non sono lupi ---- */
 const CORR={
- indemoniato:{n:'L\'Indemoniato',d:'Stai dalla parte dei lupi: **vinci se vincono loro**, anche se muori prima. Non sai chi sono e loro non sanno di te. Per il Veggente non sei un lupo: confondi le acque.'},
+ indemoniato:{n:'L\'Indemoniato',d:'Stai dalla parte dei lupi: **vinci se vincono loro**, anche se muori prima. Tu sai chi sono, loro non sanno di te: potrebbero anche sbranarti. Per il Veggente non sei un lupo: confondi le acque.'},
  giullare:{n:'Il Giullare',d:'Vuoi farti cacciare. **Vinci da solo se il villaggio ti elimina di giorno**, e la partita finisce lì. Se muori di notte, hai perso. Fatti sospettare, ma senza esagerare.'},
  eretico:{n:'L\'Eretico',d:'Ogni notte converti un giocatore, che non se ne accorge. **Vinci anche tu**, chiunque vinca, se alla fine sei vivo e i tuoi convertiti **morti** sono più di quelli ancora **vivi**.'}
 };
 const COR_KEYS=Object.keys(CORR), corName=k=>k[0].toUpperCase()+k.slice(1);
 /* anche i jolly sono ruoli a sé: chi ne riceve uno non ha un altro personaggio */
-CHARS.Indemoniato={g:'m',d:'Sente i lupi parlare. Gli danno ragione.',ab:'Voci nel bosco',ad:'Stai con i lupi, ma non sai chi sono. Vinci se vincono loro.',kind:'passive',fn:'Jolly'};
+CHARS.Indemoniato={g:'m',d:'Sente i lupi parlare. Gli danno ragione.',ab:'Voci nel bosco',ad:'Sai chi sono i lupi, ma loro non sanno di te. Vinci se vincono loro.',kind:'passive',fn:'Jolly'};
 CHARS.Giullare={g:'m',d:'Ride ai funerali. Anche al suo.',ab:'L\'ultima risata',ad:'Fatti eliminare di giorno: vinci da solo. Se muori di notte, hai perso.',kind:'passive',fn:'Jolly'};
 CHARS.Eretico={g:'m',d:'Predica piano, a uno a uno.',ab:'Conversione',ad:'Ogni notte converti un giocatore. Vinci se alla fine sei vivo e i convertiti morti sono più di quelli vivi.',kind:'passive',fn:'Jolly'};
 
@@ -397,6 +397,8 @@ const alive=()=>G.pl.map((p,i)=>i).filter(i=>G.pl[i].alive);
 const impAlive=()=>alive().filter(i=>G.pl[i].imp);
 const innAlive=()=>alive().filter(i=>!G.pl[i].imp);
 const impOf=impAlive;
+/* l'Indemoniato conosce i lupi vivi, compresi quelli nuovi; i lupi non sanno niente di lui */
+const demOf=i=>G.pl[i].cor==='indemoniato'?impOf().map(nm):null;
 const nm=i=>G.pl[i]?G.pl[i].name:'?';
 const nmL=n=>n.length<2?n.join(''):n.slice(0,-1).join(', ')+' e '+n[n.length-1];
 const nmList=a=>nmL(a.map(nm));
@@ -482,7 +484,7 @@ const needSus=i=>{ const p=G.pl[i]; return p.imp||p.cor==='eretico'?barred(i):!a
 /* tutto quello che serve alla schermata della notte di un giocatore */
 function nightData(i){
  const N=G.night, p=G.pl[i], P=x=>({i:x,name:nm(x)});
- return {day:G.day,fear:p.imp?0:p.fear,ab:abInfo(i),barred:barred(i),sus:needSus(i),susT:susTargets(i).map(P),
+ return {day:G.day,dem:demOf(i),fear:p.imp?0:p.fear,ab:abInfo(i),barred:barred(i),sus:needSus(i),susT:susTargets(i).map(P),
   killT:p.imp?killTargets(i).map(x=>({i:x,name:nm(x),s:G.pl[x].fear})):[],single:p.imp&&N.nImp===1,hv:p.imp?howlV(N.nImp):null,
   howls:p.imp?Object.keys(N.hv).map(Number).filter(x=>x!==i).map(x=>nm(x)+(N.hv[x].m==='tutti'?' ulula a tutti':' ulula a **'+nm(N.hv[x].t)+'**')):[],mates:p.imp?impOf().filter(x=>x!==i).map(nm):[],
   kv:p.imp?Object.keys(N.kv).map(Number).filter(x=>x!==i).map(x=>({by:nm(x),t:nm(N.kv[x])})):[],
@@ -1896,7 +1898,7 @@ const pri=(l,a,x)=>btn(l,a,'pri',x);
 const pic=(k,c)=>'<div class="'+(c||'cpor')+'" style="background-image:url(&quot;'+ART.por(k)+'&quot;)'+(c?'':';background-size:'+(k==='Gemelli'?'128%':'185%'))+'"></div>';
 const txt=t=>'<div class="txt">'+md(t)+'</div>', mut=t=>'<div class="mut">'+md(t)+'</div>', msg=(t,c)=>'<div class="msg '+(c||'')+'">'+md(t)+'</div>', wait=t=>'<div class="await">'+esc(t)+'</div>';
 const TITLEH='Once Upon A Fang', TITLE='Once Upon A Fang', SAVE='valdombra_save', VMAX=40, FD='Francesco Difraja';
-const U={scr:'title',open:false,d:{},ns:0,pg:0,set:null,menu:false,quit:false,tm:null,tl:0,tr:false,back:null,gi:0};
+const U={scr:'title',open:false,d:{},ns:0,pg:0,set:null,menu:false,ask:null,tm:null,tl:0,tr:false,back:null,gi:0};
 function save(){ try{ if(G&&G.phase!=='end')localStorage.setItem(SAVE,JSON.stringify(G)); else localStorage.removeItem(SAVE); }catch(e){} }
 function loadSave(){ try{ return JSON.parse(localStorage.getItem(SAVE)||'null'); }catch(e){ return null; } }
 const fmtT=s=>Math.floor(Math.max(0,s)/60)+':'+String(Math.max(0,s)%60).padStart(2,'0');
@@ -1914,9 +1916,10 @@ function card(p,full){
   (full&&!p.imp&&!p.cor?'<div class="abl"><b>'+esc(C.ab)+'</b> · '+esc(C.ad)+'</div>':'');
 }
 const matesTx=m=>m.length?'Gli altri lupi: **'+nmL(m)+'**.':'Sei l\'unico lupo del villaggio.';
-function roleTx(p,mt,nI){
+const demTx=L=>msg(L.length>1?'I lupi sono **'+nmL(L)+'**. Non sanno chi sei.':'Il lupo è **'+L.join('')+'**. Non sa chi sei.');
+function roleTx(p,mt,nI,dem){
  if(p.imp)return txt('**Sei un lupo.** '+mt+' Ogni notte scegliete insieme chi sbranare; di giorno sembrate gente per bene.\n\nUlulando fate salire la **Paranoia**: chi arriva a 100 passa dalla vostra parte.\n\nSe ti chiedono chi sei, **inventa**. Vincete quando siete tanti quanti gli altri.');
- if(p.cor)return txt(CORR[p.cor].d);
+ if(p.cor)return txt(CORR[p.cor].d)+(dem?demTx(dem):'');
  if(p.c==='Pifferaio')return txt('Non stai né con il villaggio né con i lupi: **giochi da solo**.');
  return txt('**Stai con il villaggio.** Tra voi '+(nI>1?'si nascondono **'+nI+' lupi**':'si nasconde **un lupo**')+': scopriteli e mandateli via prima che siano tanti quanti voi.');
 }
@@ -1951,7 +1954,7 @@ function twinBox(a,D,nd,wolf){
 }
 const WHY_TX={porta:'**La tua porta è sbarrata.** Stanotte non puoi usare il tuo potere.',spent:'Hai già usato il tuo potere.',robbed:'**Qualcuno ti ha rubato il potere.** Domani notte torna tuo.',rest:'Stanotte riposi: il prossimo furto è **domani notte**.',empty:'Stanotte non c\'era niente da rubare.',late:'La prima notte non c\'è ancora niente da scoprire.',nodead:'Non ci sono morti da interrogare.',none:'Stanotte non hai nessuno da scegliere.',passive:'',twin:''};
 function nightView(nd,p,D,A,ns){
- const r=nightV(nd,p,D,A,ns); if(p.reb&&p.reb===nd.day-1&&!ns)r.b=rebMe(p)+r.b; return r;
+ const r=nightV(nd,p,D,A,ns); if(p.reb&&p.reb===nd.day-1&&!ns)r.b=rebMe(p)+r.b; if(nd.dem&&!p.imp)r.b=demTx(nd.dem)+r.b; return r;
 }
 function nightV(nd,p,D,A,ns){
  const a=nd.ab, C=CHARS[a.c]; let t,b='',ok=true;
@@ -2076,7 +2079,7 @@ Con la **vita bonus**, chi muore torna una volta sola con un personaggio nuovo, 
 Se due pareggiano all'ultimo posto si rifà. Dopo tre prove ancora pari, non esce nessuno.`},
  {t:'I jolly',x:`Da 5 giocatori può esserci un **jolly**: un ruolo a sé, con un obiettivo tutto suo e nessun altro potere.
 
-**L'Indemoniato** vince se vincono i lupi. **Il Giullare** vince se lo eliminate di giorno. **L'Eretico** vince se alla fine è vivo e i suoi convertiti morti sono più di quelli vivi.
+**L'Indemoniato** sa chi sono i lupi, ma loro non sanno di lui. Vince se vincono i lupi. **Il Giullare** vince se lo eliminate di giorno. **L'Eretico** vince se alla fine è vivo e i suoi convertiti morti sono più di quelli vivi.
 
 Anche il **Pifferaio** gioca per conto suo, da 6 giocatori in su. Per il Veggente nessuno di loro è un lupo.`},
  {t:'I morti',x:`Ogni notte un fantasma può aiutare la sua squadra: chi era del villaggio **calma** un vivo (−10 di Paranoia), chi era lupo lo **spaventa** (+10). Una sola calma e un solo spavento per notte, tra tutti.
@@ -2094,7 +2097,7 @@ L'host può fermare il tempo o andare avanti subito dal **Menu**.`}
 ];
 const NIGHT_TX=['Le candele si spengono una alla volta. Qualcuno finge di dormire.','Il cane dell\'oste abbaia, poi smette di colpo.','La luna è alta. Nel bosco qualcosa cammina piano.','Tutte le porte sono chiuse. Quasi tutte.','Il vento sbatte una finestra. O forse non è il vento.'];
 const DAY_TX=['In piazza c\'è già chi punta il dito.','L\'Oste serve da bere. Nessuno vuole bere per primo.','Ieri vi salutavate. Oggi vi contate.','Al mercato si parla piano e si guarda storto.','Restate in pochi, e qualcuno di voi mente benissimo.'];
-const HELP={bon:{t:'La vita bonus',x:'Chi muore torna in gioco, **una volta sola**, con un personaggio che in quella partita non c\'è ancora. Riparte da zero: una vita, niente Paranoia, potere nuovo.\n\nTutti sanno che è tornato, nessuno sa chi è diventato.\n\nUn **lupo** torna lupo. Un jolly, un Gemello o il Pifferaio tornano dalla parte del villaggio.'},liv:{t:'Le vite',x:'Quante volte ognuno può essere colpito prima di morire, **da 1 a 3**.\n\nSi perde una vita quando i lupi ti sbranano, quando perdi il voto o il duello e quando ti prende un colpo di fucile. Con più di una vita la partita dura di più.'},cor:{t:'I jolly',x:'Un jolly è un ruolo a sé, con un obiettivo segreto tutto suo: non ha i poteri di un altro personaggio. Ce n\'è al massimo uno, da 5 giocatori in su.\n\n**L\'Indemoniato** vince con i lupi, ma non sa chi sono.\n\n**Il Giullare** vince se viene eliminato di giorno.\n\n**L\'Eretico** converte un giocatore ogni notte e vince se alla fine è vivo e i suoi convertiti morti sono più di quelli vivi.'}};
+const HELP={bon:{t:'La vita bonus',x:'Chi muore torna in gioco, **una volta sola**, con un personaggio che in quella partita non c\'è ancora. Riparte da zero: una vita, niente Paranoia, potere nuovo.\n\nTutti sanno che è tornato, nessuno sa chi è diventato.\n\nUn **lupo** torna lupo. Un jolly, un Gemello o il Pifferaio tornano dalla parte del villaggio.'},liv:{t:'Le vite',x:'Quante volte ognuno può essere colpito prima di morire, **da 1 a 3**.\n\nSi perde una vita quando i lupi ti sbranano, quando perdi il voto o il duello e quando ti prende un colpo di fucile. Con più di una vita la partita dura di più.'},cor:{t:'I jolly',x:'Un jolly è un ruolo a sé, con un obiettivo segreto tutto suo: non ha i poteri di un altro personaggio. Ce n\'è al massimo uno, da 5 giocatori in su.\n\n**L\'Indemoniato** vince con i lupi e sa chi sono. I lupi, invece, non sanno chi è lui.\n\n**Il Giullare** vince se viene eliminato di giorno.\n\n**L\'Eretico** converte un giocatore ogni notte e vince se alla fine è vivo e i suoi convertiti morti sono più di quelli vivi.'}};
 const qh=k=>btn('?','help','qh',' data-v="'+k+'" aria-label="Che cos\'è"');
 const CREDITS=['Allevatore di lupi','Pettinatore di lupi','Ufficio reclami dei morti','Psicologo del Giullare','Avvocato del Falsario','Assaggiatore ufficiale dell\'Oste','Controfigura della Contessa','Controfigura della controfigura','Riparazione porte (chiedere al Fabbro)','Tende della Comare','Accordatore del Pifferaio','Stuntman del Cavaliere','Addetto alla luna piena','Organizzatore di funerali (molto impegnato)','Responsabile degli spaventi (si scusa)','Quello che ha detto «dai, un\'ultima partita»','Ideazione','Regia','Musiche','Si ringrazia'].map(x=>[x,FD]).concat([['Sviluppo di Francesco Difraja','La mamma di Francesco Difraja']]);
 
@@ -2170,7 +2173,7 @@ function sGame(){
  const ph=G.phase;
  if(ph==='deal'){ const i=G.k;
   if(!U.open){ const c=cover(i,i?'':txt('Ognuno scopre chi è. Leggi, copri lo schermo e passa il telefono.')); c.b='<div class="cbw"><i></i><i></i><div class="cbk" style="background-image:url(&quot;'+ART.back()+'&quot;)"></div></div>'+c.b; return {bg:'notte',h:head('I ruoli',(i+1)+' di '+G.pl.length),b:c.b,f:c.f}; }
-  const p=G.pl[i]; return {c:p.imp?'nv':'',bg:'notte',h:head('Ecco chi sei'),b:card(p,true)+roleTx(p,matesTx(impOf().filter(x=>x!==i).map(nm)),G.nImp0),f:pri('Ho letto, copri','done')};
+  const p=G.pl[i]; return {c:p.imp?'nv':'',bg:'notte',h:head('Ecco chi sei'),b:card(p,true)+roleTx(p,matesTx(impOf().filter(x=>x!==i).map(nm)),G.nImp0,demOf(i)),f:pri('Ho letto, copri','done')};
  }
  if(ph==='night')return sNight();
  if(ph==='dawn'){ const L=G.last.deads, HU=hurtOf(G.last.hurt), RB=(G.last.reb||[]).map(nm), w=L.find(x=>!(G.lwd||{})[x]);
@@ -2277,6 +2280,8 @@ function setBg(k){
 /* il titolo sta sempre su due righe: se il telefono ingrandisce i testi, si rimpicciolisce finché ci sta */
 function fitLogo(){ document.querySelectorAll('.logo').forEach(l=>{ l.style.fontSize=''; for(let k=0;k<4;k++){ const w=Math.max(...[...l.children].map(e=>e.offsetWidth)), m=l.clientWidth; if(w<=m||!m)break; l.style.fontSize=parseFloat(l.style.fontSize||getComputedStyle(l).fontSize)*m/w*.98+'px'; } }); }
 addEventListener('resize',fitLogo); if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitLogo);
+/* le uscite chiedono conferma: [testo, pulsante, testo a partita in corso] */
+const ASK={m_quit:['La partita in corso andrà persa.','Sì, abbandona'],o_leave:['Uscirai dalla stanza.','Sì, esci','Uscirai dalla partita e non potrai rientrare.'],o_close:['La stanza si chiuderà per tutti.','Sì, chiudi']};
 function render(){
  const app=$('#app'), inG=U.scr==='game'||U.scr==='og';
  const r=U.scr==='title'?sTitle():U.scr==='setup'?sSetup():U.scr==='chars'?sChars():U.scr==='rules'?sRules():U.scr==='credits'?sCredits():inG&&U.scr==='game'?sGame():ONL.screen();
@@ -2286,7 +2291,9 @@ function render(){
    '<div class="scr">'+(r.h||'')+'<div class="bd">'+(r.b||'')+'</div><div class="ft">'+(r.f||'')+'</div></div>';
   if(U.gh)h+=ghPanel();
   if(U.help)h+='<div class="modal"><div class="mbox">'+head(HELP[U.help].t)+txt(HELP[U.help].x)+pri('Ho capito','help_x')+'</div></div>';
-  if(U.menu)h+='<div class="modal"><div class="mbox">'+head('Menu')+btn('Regole','m_rules','sec')+btn('Personaggi','m_chars','sec')+(U.scr==='og'?ONL.hostMenu()+btn('Esci dalla partita','o_leave','sec'):btn(U.quit?'Tocca ancora per abbandonare':'Abbandona la partita','m_quit','sec'))+pri('Torna al gioco','m_close')+'</div></div>';
+  if(U.menu)h+='<div class="modal"><div class="mbox">'+head('Menu')+btn('Regole','m_rules','sec')+btn('Personaggi','m_chars','sec')+(U.scr==='og'?ONL.hostMenu()+btn('Esci dalla partita','o_leave','sec'):btn('Abbandona la partita','m_quit','sec'))+pri('Torna al gioco','m_close')+'</div></div>';
+  if(U.ask&&U.ask.scr!==U.scr)U.ask=null;
+  if(U.ask){ const q=ASK[U.ask.k]; h+='<div class="modal"><div class="mbox" role="alertdialog" aria-label="Sei sicuro?">'+head('Sei sicuro?')+txt(U.ask.k==='o_leave'&&U.scr==='og'?q[2]:q[0])+'<div class="row2">'+btn('No','ask_no','sec')+pri(q[1],'ask_yes')+'</div></div></div>'; }
  }
  const cls=(U.scr==='title'?'m-title':inG?'m-game':'m-sub')+(r.c?' '+r.c:''), hk=still(h)+'|'+cls;
  if(U.soft&&hk===U.lastH){ if(TC.open)tcDraw(); return; }
@@ -2311,7 +2318,7 @@ addEventListener('resize',fit); try{ document.fonts.ready.then(fit); }catch(e){}
 /* ---------- le ultime parole dei morti riaffiorano sulle schermate pubbliche ---------- */
 let vT=null; const vSeen={k:'',n:{}};
 const vList=()=>U.scr==='og'?ONL.voices():G&&U.scr==='game'?G.voices:[];
-const vOk=()=>!U.menu&&!U.gh&&!U.help&&!TC.open&&!MGP.live&&!document.querySelector('.kla,.jsc,.voce,.pkn,.pkb,.flipov')&&(U.scr==='og'?ONL.showVoices():!!G&&(['dawn','day','verdict'].indexOf(G.phase)>=0||(['vote','night'].indexOf(G.phase)>=0&&!U.open)));
+const vOk=()=>!U.menu&&!U.ask&&!U.gh&&!U.help&&!TC.open&&!MGP.live&&!document.querySelector('.kla,.jsc,.voce,.pkn,.pkb,.flipov')&&(U.scr==='og'?ONL.showVoices():!!G&&(['dawn','day','verdict'].indexOf(G.phase)>=0||(['vote','night'].indexOf(G.phase)>=0&&!U.open)));
 /* il fumo sale dal basso, si raduna in lettere, resta un momento e si disfa */
 function vShow(v){
  const txt='«'+v.t+'»', W=innerWidth, H=270;
@@ -2399,6 +2406,8 @@ function flipShow(p){
 const goG=()=>{ U.scr='game'; U.open=false; U.d={}; U.ns=0; U.pg=0; };
 function act(d){
  const a=d.a, v=d.v;
+ if(a==='ask_no'){ U.ask=null; return; } if(a==='ask_yes'){ const k=U.ask&&U.ask.k; U.ask=null; if(k)act({a:k,ok:1}); return; }
+ if(ASK[a]&&!d.ok){ U.menu=false; U.ask={k:a,scr:U.scr}; return; }
  if(a==='online'||a.slice(0,2)==='o_'){ if(['o_leave','o_hold','o_go'].indexOf(a)>=0)U.menu=false; ONL.act(d); return; }
  if(a==='help'){ U.help=v; return; } if(a==='help_x'){ U.help=null; return; }
  if(a==='mus'){ MUS.cycle(); return; }
@@ -2411,9 +2420,9 @@ function act(d){
  if(a==='title'){ U.scr='title'; U.pg=0; return; } if(a==='credits'){ U.scr='credits'; return; }
  if(a==='gp'||a==='gn'){ const n=CHAR_ORDER.length+1+COR_KEYS.length; U.gi=(U.gi+(a==='gn'?1:n-1))%n; return; }
  if(a==='pn'){ U.pg++; return; } if(a==='pp'){ U.pg=Math.max(0,U.pg-1); return; }
- if(a==='menu'){ U.menu=true; U.quit=false; return; } if(a==='m_close'){ U.menu=false; return; }
+ if(a==='menu'){ U.menu=true; return; } if(a==='m_close'){ U.menu=false; return; }
  if(a==='m_rules'||a==='m_chars'){ U.menu=false; U.back=U.scr; U.scr=a.slice(2); U.open=false; U.pg=0; return; }
- if(a==='m_quit'){ if(!U.quit){ U.quit=true; return; } U.menu=false; U.tr=false; G=null; save(); U.scr='title'; return; }
+ if(a==='m_quit'){ U.menu=false; U.tr=false; G=null; save(); U.scr='title'; return; }
  if(U.scr==='setup'){ const S=U.set;
   if(a==='sn'){ const au=S.imp===sugImp(S.n); S.n=Math.max(MINP,Math.min(MAXP,+v)); S.imp=au?sugImp(S.n):Math.max(minImp(S.n),Math.min(S.imp,maxImp(S.n))); }
   else if(a==='si')S.imp=Math.max(minImp(S.n),Math.min(maxImp(S.n),+v)); else if(a==='sb')S.bonus=v; else if(a==='sl')S.lives=Math.max(1,Math.min(MAXL,+v)); else if(a==='sv')S.vote=v; else if(a==='st')S.timer=+v; else if(a==='sc')S.cor=v;
@@ -2690,7 +2699,7 @@ const ONL=(function(){
   if(MGP.live&&!(ph==='duel'&&G.duel.st==='play'))MGP.clear();
   if(G.lwMe)return {bg:'alba',h:head('Le tue ultime parole',m.name),b:txt(lastTx)+lastForm,f:pri('Lascia la frase','o_lwok')+btn('Resta in silenzio','o_lwno','lite')};
   const lw=G.lw&&G.lw.length?wait('Ultime parole in arrivo da '+nmL(G.lw)+'…'):'';
-  if(ph==='deal')return {c:m.imp?'nv':'',bg:'notte',h:head('Ecco chi sei','Non mostrarlo a nessuno'),b:card(m,true)+roleTx(m,matesTx(m.mates||[]),m.nImp),f:G.ready?wait('Aspettiamo gli altri: ancora '+G.waiting):pri('Ho letto','o_ready')};
+  if(ph==='deal')return {c:m.imp?'nv':'',bg:'notte',h:head('Ecco chi sei','Non mostrarlo a nessuno'),b:card(m,true)+roleTx(m,matesTx(m.mates||[]),m.nImp,m.dem),f:G.ready?wait('Aspettiamo gli altri: ancora '+G.waiting):pri('Ho letto','o_ready')};
   if(ph==='night'){ const N=G.night, sub='Notte '+G.day;
    if(!m.alive)return {bg:'notte',h:head('Dal cimitero',sub),b:(N.eco?ecoBox(N.eco,O.d,'o_sel'):'')+mut('Dal pulsante in alto puoi anche fare dispetti ai vivi.')+wait('Ancora '+N.waiting+' svegli'),f:N.eco&&N.eco.free&&O.d.et!=null?pri('Conferma','o_eco'):''};
    if(N.done)return {bg:'notte',c:m.imp?'nv':'',h:head('Buonanotte, '+m.name,sub),b:outView(N.out,m)+wait('Ancora '+N.waiting+' svegli'),f:''};
@@ -2740,8 +2749,8 @@ const ONL=(function(){
   if(a==='o_wa'){ const l=shareLink(), t='Vieni a giocare a '+TITLE+'! Stanza '+O.v.code; if(navigator.share)navigator.share({title:TITLE,text:t,url:l}).catch(()=>{}); else window.open('https://wa.me/?text='+encodeURIComponent(t+': '+l),'_blank'); return; }
   if(a==='o_kick'){ send({a:'kick',id:v}); return; }
   if(a==='o_set'){ send({a:'settings',s:{[d.k]:['imp','timer','sec','lives'].includes(d.k)?+v:v}}); return; }
-  if(a==='o_leave'){ if(!O.lq){ O.lq=1; toast('Tocca ancora per uscire'); setTimeout(()=>{ O.lq=0; },2500); return; } O.lq=0; send({a:'leave'},()=>{ setSess(null); O.v=null; U.scr='online'; }); return; }
-  if(a==='o_close'){ if(!O.cq){ O.cq=1; toast('Tocca ancora per chiudere la stanza a tutti'); setTimeout(()=>{ O.cq=0; },2500); return; } O.cq=0; send({a:'close'},()=>{ setSess(null); O.v=null; U.scr='online'; }); return; }
+  if(a==='o_leave'){ send({a:'leave'},()=>{ setSess(null); O.v=null; U.scr='online'; }); return; }
+  if(a==='o_close'){ send({a:'close'},()=>{ setSess(null); O.v=null; U.scr='online'; }); return; }
   const SIMPLE={o_start:'start',o_ready:'ready',o_vready:'vready',o_mgrdy:'mg_rdy',o_again:'again',o_voice:'voice'}; if(SIMPLE[a]){ send({a:SIMPLE[a]}); return; }
   if(a==='o_pn'){ O.pg++; return; } if(a==='o_pp'){ O.pg=Math.max(0,O.pg-1); return; }
   if(a==='o_hold'||a==='o_go'){ if(G&&G.dl)send({a:a.slice(2),k:G.dl.k},r=>{ if(!r.ok){ O.err=''; toast(r.err); } }); return; }

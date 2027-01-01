@@ -304,6 +304,7 @@ function gameView(room,i){
  const g={phase:ph,day:G.day,mid:G.mid,winner:G.winner||null,safe:R.safeToday()>=0,wine:wine?G.pl[wine.t].name:'',
   lives:G.lives||1,pl:G.pl.map(q=>({name:q.name,alive:q.alive,lives:q.lives})),voices:G.voices.map(x=>x.t),lw:lw.map(x=>G.pl[x].name),lwMe:lw.includes(i)};
  g.me={i,name:p.name,c:p.c,imp:p.imp,cor:p.cor,alive:p.alive,nImp:G.nImp0,mor:p.mor,reb:p.reb||0,fear:p.imp?null:p.fear};
+ if(p.cor==='indemoniato')g.me.dem=R.demOf(i); /* solo a lui */
  if(!p.alive&&!G.winner)g.amb=R.fearAvg();
  if(K)g.prk=K.q.filter(e=>e.to===i&&now-e.at<8000).map(e=>({id:e.id,k:e.k}));
  if(!p.alive&&!G.winner&&!['end','deal'].includes(ph))g.ghost={ok:ph!=='duel',cd:Math.max(0,((K&&K.cd[i])||0)-now),js:!!(K&&K.js[i]),

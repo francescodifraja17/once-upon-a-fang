@@ -53,13 +53,13 @@ const STEALABLE=['Veggente','Guaritrice','Medium','Cacciatore','Fabbro','Contess
 
 /* ---- i jolly: ruoli con un obiettivo tutto loro, al massimo uno per partita. Per il Veggente non sono lupi ---- */
 const CORR={
- indemoniato:{n:'L\'Indemoniato',d:'Stai dalla parte dei lupi: **vinci se vincono loro**, anche se muori prima. Non sai chi sono e loro non sanno di te. Per il Veggente non sei un lupo: confondi le acque.'},
+ indemoniato:{n:'L\'Indemoniato',d:'Stai dalla parte dei lupi: **vinci se vincono loro**, anche se muori prima. Tu sai chi sono, loro non sanno di te: potrebbero anche sbranarti. Per il Veggente non sei un lupo: confondi le acque.'},
  giullare:{n:'Il Giullare',d:'Vuoi farti cacciare. **Vinci da solo se il villaggio ti elimina di giorno**, e la partita finisce lì. Se muori di notte, hai perso. Fatti sospettare, ma senza esagerare.'},
  eretico:{n:'L\'Eretico',d:'Ogni notte converti un giocatore, che non se ne accorge. **Vinci anche tu**, chiunque vinca, se alla fine sei vivo e i tuoi convertiti **morti** sono più di quelli ancora **vivi**.'}
 };
 const COR_KEYS=Object.keys(CORR), corName=k=>k[0].toUpperCase()+k.slice(1);
 /* anche i jolly sono ruoli a sé: chi ne riceve uno non ha un altro personaggio */
-CHARS.Indemoniato={g:'m',d:'Sente i lupi parlare. Gli danno ragione.',ab:'Voci nel bosco',ad:'Stai con i lupi, ma non sai chi sono. Vinci se vincono loro.',kind:'passive',fn:'Jolly'};
+CHARS.Indemoniato={g:'m',d:'Sente i lupi parlare. Gli danno ragione.',ab:'Voci nel bosco',ad:'Sai chi sono i lupi, ma loro non sanno di te. Vinci se vincono loro.',kind:'passive',fn:'Jolly'};
 CHARS.Giullare={g:'m',d:'Ride ai funerali. Anche al suo.',ab:'L\'ultima risata',ad:'Fatti eliminare di giorno: vinci da solo. Se muori di notte, hai perso.',kind:'passive',fn:'Jolly'};
 CHARS.Eretico={g:'m',d:'Predica piano, a uno a uno.',ab:'Conversione',ad:'Ogni notte converti un giocatore. Vinci se alla fine sei vivo e i convertiti morti sono più di quelli vivi.',kind:'passive',fn:'Jolly'};
 
@@ -110,6 +110,8 @@ const alive=()=>G.pl.map((p,i)=>i).filter(i=>G.pl[i].alive);
 const impAlive=()=>alive().filter(i=>G.pl[i].imp);
 const innAlive=()=>alive().filter(i=>!G.pl[i].imp);
 const impOf=impAlive;
+/* l'Indemoniato conosce i lupi vivi, compresi quelli nuovi; i lupi non sanno niente di lui */
+const demOf=i=>G.pl[i].cor==='indemoniato'?impOf().map(nm):null;
 const nm=i=>G.pl[i]?G.pl[i].name:'?';
 const nmL=n=>n.length<2?n.join(''):n.slice(0,-1).join(', ')+' e '+n[n.length-1];
 const nmList=a=>nmL(a.map(nm));
@@ -195,7 +197,7 @@ const needSus=i=>{ const p=G.pl[i]; return p.imp||p.cor==='eretico'?barred(i):!a
 /* tutto quello che serve alla schermata della notte di un giocatore */
 function nightData(i){
  const N=G.night, p=G.pl[i], P=x=>({i:x,name:nm(x)});
- return {day:G.day,fear:p.imp?0:p.fear,ab:abInfo(i),barred:barred(i),sus:needSus(i),susT:susTargets(i).map(P),
+ return {day:G.day,dem:demOf(i),fear:p.imp?0:p.fear,ab:abInfo(i),barred:barred(i),sus:needSus(i),susT:susTargets(i).map(P),
   killT:p.imp?killTargets(i).map(x=>({i:x,name:nm(x),s:G.pl[x].fear})):[],single:p.imp&&N.nImp===1,hv:p.imp?howlV(N.nImp):null,
   howls:p.imp?Object.keys(N.hv).map(Number).filter(x=>x!==i).map(x=>nm(x)+(N.hv[x].m==='tutti'?' ulula a tutti':' ulula a **'+nm(N.hv[x].t)+'**')):[],mates:p.imp?impOf().filter(x=>x!==i).map(nm):[],
   kv:p.imp?Object.keys(N.kv).map(Number).filter(x=>x!==i).map(x=>({by:nm(x),t:nm(N.kv[x])})):[],
